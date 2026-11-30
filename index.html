@@ -1,0 +1,2077 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1110" media="(prefers-color-scheme: dark)">
+<title>Society Leagues</title>
+<meta name="robots" content="noindex, nofollow">   <!-- shared by link only; contains members' league stats -->
+<script>
+// Resolve the theme before first paint so dark mode doesn't flash light.
+// ?theme=dark|light|auto in the address sets the choice and remembers it.
+const THEME_KEY = "sl-theme";
+const THEMES = ["auto","light","dark"];
+const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+const themeFromUrl = new URLSearchParams(location.search).get("theme");
+if(THEMES.includes(themeFromUrl)) localStorage.setItem(THEME_KEY, themeFromUrl);
+function themeChoice(){
+  const saved = localStorage.getItem(THEME_KEY);
+  return THEMES.includes(saved) ? saved : "auto";
+}
+function applyTheme(){
+  const choice = themeChoice();
+  const isDark = choice === "dark" || (choice === "auto" && darkQuery.matches);
+  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+}
+applyTheme();
+darkQuery.addEventListener("change", applyTheme);
+</script>
+<style>
+/* ---------- tokens ---------- */
+:root{
+  --bg:#f6f6f3; --surface:#ffffff; --surface-2:#f0f0ec; --line:rgba(20,24,22,.08);
+  --text:#151816; --muted:#686f6b; --faint:#9aa09c;
+  --accent:#c22f2a; --accent-soft:rgba(194,47,42,.08);
+  --mon:#3b6fd8; --wed:#13998e; --sun:#c98a1b;
+  --win:#2a9463; --loss:#c94a40;
+  --shadow:0 1px 2px rgba(20,24,22,.04),0 4px 16px rgba(20,24,22,.04);
+  --radius:16px;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-in-out:cubic-bezier(.77,0,.175,1);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+/* data-theme is set before first paint by the script in <head> (Auto resolves to light or dark). */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f1110; --surface:#171a19; --surface-2:#1f2322; --line:rgba(255,255,255,.07);
+  --text:#eceeed; --muted:#949d98; --faint:#68716c;
+  --accent:#e5544d; --accent-soft:rgba(229,84,77,.12);
+  --mon:#6f9bff; --wed:#3cc4b6; --sun:#e0ad4f;
+  --win:#4cc38a; --loss:#ec7268;
+  --shadow:none;
+}
+:root[data-theme="light"]{color-scheme:light}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+
+/* ---------- layout ---------- */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100dvh}
+.app > div{min-width:0}
+.side{position:sticky;top:64px;height:calc(100dvh - 64px);padding:22px 14px;display:flex;flex-direction:column;gap:22px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:0 10px;font-weight:650;letter-spacing:-.01em}
+.ball{width:26px;height:26px;border-radius:50%;flex:none;background:radial-gradient(circle at 34% 30%,#fff 0 11%,var(--accent) 12%)}
+.nav{display:grid;gap:2px}
+.nav h6{margin:0 0 6px;padding:0 10px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;color:var(--muted);font-size:14.5px}
+.nav a.on{color:var(--text);background:var(--surface);box-shadow:var(--shadow)}
+.nav a .meta{margin-left:auto;font-size:12px;color:var(--faint)}
+.nav svg{flex:none}
+.side-foot{margin-top:auto;padding:0 10px;font-size:12px;color:var(--faint)}
+main{padding:26px clamp(16px,3.2vw,44px) 72px;max-width:1120px;view-transition-name:main}
+.topbar{display:none}
+
+/* ---------- type ---------- */
+.head{margin-bottom:22px}
+.eyebrow{font-size:12.5px;color:var(--muted)}
+h1{margin:2px 0 0;font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:-.02em;font-weight:700}
+.head p{margin:6px 0 0;color:var(--muted)}
+h2{margin:0 0 14px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h2 a{font-weight:500;font-size:13px;color:var(--muted)}
+.big{font-size:30px;font-weight:700;letter-spacing:-.025em;line-height:1.1}
+.label{font-size:12px;color:var(--muted)}
+
+/* ---------- surfaces ---------- */
+.card{background:var(--surface);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.stack{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.cols-2{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cols-3{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.cols-team{display:grid;gap:16px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}
+.stats{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.stat{background:var(--surface-2);border-radius:12px;padding:12px 14px}
+.stat .v{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
+
+/* ---------- pressables ---------- */
+.press{transition:transform 120ms var(--ease-out)}
+.press:active{transform:scale(.97)}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:600;background:var(--surface-2)}
+.btn.primary{background:var(--accent);color:#fff}
+.nav a.on svg{color:var(--accent)}
+
+/* ---------- segmented control (sliding pill) ---------- */
+.seg{position:relative;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--surface-2);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg a,.seg button{position:relative;z-index:1;padding:6px 14px;border-radius:999px;font-size:13.5px;color:var(--muted);white-space:nowrap;transition:color 150ms ease}
+.seg .on{color:var(--text);font-weight:600}
+.seg [aria-disabled="true"]{opacity:.38;cursor:default}
+.seg-ind{position:absolute;z-index:0;top:3px;bottom:3px;left:0;border-radius:999px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.08);transition:transform 220ms var(--ease-in-out),width 220ms var(--ease-in-out)}
+
+/* ---------- underline tabs ---------- */
+.tabs{position:relative;display:flex;gap:18px;margin:-4px 0 10px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs button{padding:8px 0;font-size:14px;color:var(--muted);white-space:nowrap;transition:color 150ms ease}
+.tabs button.on{color:var(--text);font-weight:600}
+.tab-ind{position:absolute;bottom:-1px;left:0;height:2px;background:var(--text);border-radius:2px;transition:transform 200ms var(--ease-in-out),width 200ms var(--ease-in-out)}
+
+/* ---------- tables ---------- */
+.tbl{overflow-x:auto;margin:0 -20px;padding:0 20px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:11.5px;font-weight:500;color:var(--faint);text-align:right;padding:0 10px 10px;white-space:nowrap;user-select:none}
+th.l,td.l{text-align:left}
+th.sortable{cursor:pointer}
+th.sorted{color:var(--text)}
+td{padding:11px 10px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;border-top:1px solid var(--line)}
+td:first-child,th:first-child{padding-left:0} td:last-child,th:last-child{padding-right:0}
+tr.me td{color:var(--accent);font-weight:600}
+td a{font-weight:500}
+.rank{color:var(--faint);width:24px}
+.bar{display:inline-flex;align-items:center;gap:10px}
+.bar i{display:block;width:56px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.bar b{display:block;height:100%;background:currentColor;opacity:.75;transform-origin:left;transform:scaleX(var(--v));transition:transform 420ms var(--ease-out) var(--d,0ms)}
+.grow .bar b{transform:scaleX(0);transition:none}
+
+/* ---------- lists ---------- */
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.grow1{flex:1;min-width:0}
+.ellip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.date{width:44px;flex:none;text-align:center;line-height:1.1}
+.date small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.date b{font-size:19px}
+.night{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.night::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.dots{display:flex;gap:5px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dot.W{background:var(--win)} .dot.L{background:var(--loss)} .dot.T{background:var(--faint)}
+.res{font-size:12px;font-weight:700;width:14px;text-align:center}
+.res.W{color:var(--win)} .res.L{color:var(--loss)} .res.T{color:var(--faint)}
+
+/* ---------- hero ---------- */
+.hero{padding:26px}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:20px;align-items:end;margin:18px 0 20px}
+.vs .r{text-align:right}
+.vs b{display:block;font-size:clamp(20px,2.6vw,28px);letter-spacing:-.02em;line-height:1.15}
+.vs .x{color:var(--faint);font-size:13px;padding-bottom:4px}
+
+/* ---------- flip cards (Home) ---------- */
+.flip{perspective:1400px;min-width:0}
+.flip-inner{position:relative;display:grid;grid-template-columns:minmax(0,1fr);height:100%;transform-style:preserve-3d;transition:transform 300ms var(--ease-out),height 300ms var(--ease-out)}
+.flip.flipped .flip-inner{transform:rotateY(180deg);transition:transform 450ms cubic-bezier(.3,1.2,.5,1),height 350ms var(--ease-out)}
+.flip-face{grid-area:1/1;-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:box-shadow 225ms ease,transform 120ms var(--ease-out)}   /* keeps .press feedback */
+.flip-face.front{cursor:pointer;display:flex;flex-direction:column;position:relative}
+/* Light falling across a turning card: the face turning away dims. */
+.flip-face::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#000;opacity:0;pointer-events:none;transition:opacity 225ms ease}
+.flip.flipped .front::after,.flip:not(.flipped) .back::after{opacity:.22}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:14px;align-items:start}
+.card-grid .card{padding:18px}
+.rank-badge{display:inline-grid;place-items:center;min-width:26px;height:22px;padding:0 6px;border-radius:999px;background:var(--surface-2);font-size:12px;font-weight:700;color:var(--muted)}
+.flip-face.is-me{background:color-mix(in srgb,var(--accent) 6%,var(--surface));box-shadow:inset 3px 0 0 var(--accent),var(--shadow)}
+.is-me .bar{color:var(--accent)}
+.is-me .card-title{color:var(--accent)}
+.card-title{font-weight:650;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-top{display:flex;align-items:center;gap:10px}
+.card-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:14px}
+.big-match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;margin:6px 0 2px}
+.big-match .t{font-size:17px;font-weight:650;line-height:1.2}
+.big-match .t.r{text-align:right}
+.big-match .me{color:var(--accent)}
+.big-match .sc{font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-align:center}
+.big-match .sc small{display:block;font-size:11px;font-weight:400;color:var(--faint);letter-spacing:0}
+.page-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
+.page-tools .spacer{flex:1}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:0;font-size:13.5px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The back doesn't set the card's size: the card keeps its front's height and grows only while flipped (see setFlipped). */
+.flip-face.back{position:absolute;top:0;left:0;right:0;min-height:100%;transform:rotateY(180deg)}
+.flip.turning .flip-face{box-shadow:0 18px 40px rgba(0,0,0,.18)}      /* depth peaks mid-turn */
+.unflip{position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:50%;background:var(--surface-2);color:var(--muted);font-size:15px;line-height:28px}
+.back-head{display:flex;align-items:center;gap:10px;margin:0 40px 12px 0;font-weight:600}
+.back-label{font-size:11.5px;color:var(--faint);margin:10px 0 4px}
+.mini{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;padding:2px 0}
+.mini a{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .bar b{transition:none}
+.score-chips{display:flex;flex-wrap:wrap;gap:4px}
+.score-chip{font-size:12px;font-weight:600;padding:2px 6px;border-radius:999px;background:var(--surface-2);font-variant-numeric:tabular-nums}
+.score-chip.W{color:var(--win)} .score-chip.L{color:var(--loss)} .score-chip.T{color:var(--muted)}
+.more{display:inline-block;margin-top:12px;font-size:13px;font-weight:600}
+.season-rows{display:grid;gap:2px}
+.season-row{display:grid;grid-template-columns:110px 64px 52px 64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.season-row:first-child{border-top:0}
+.vs-backs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+@media (hover:hover) and (pointer:fine){
+  .flip:not(.flipped) .front:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(0,0,0,.05),0 12px 30px rgba(0,0,0,.10)}
+  .flip:not(.flipped) .front:active{transform:translateY(-1px) scale(.985)}
+  .flip:not(.flipped) .front.is-me:hover{box-shadow:inset 3px 0 0 var(--accent),0 12px 30px rgba(0,0,0,.10)}
+  .more:hover{text-decoration:underline;text-underline-offset:3px}
+}
+
+/* ---------- my season rings ---------- */
+.rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ring-item{display:grid;justify-items:center;text-align:center;gap:2px}
+.ring{position:relative;width:88px;height:88px;margin-bottom:8px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}
+.ring-track{stroke:var(--line)}
+.ring-fill{stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
+.ring-num{position:absolute;inset:0;display:grid;place-items:center;font-size:19px;font-weight:700;letter-spacing:-.02em}
+.ring-label{font-weight:600;font-size:14px}
+
+/* ---------- header strip: brand on the left end rail, the table and the shot to its right ---------- */
+/* Pinned across the whole window. The brand rail is exactly the sidebar's width, so it reads as the sidebar's header. */
+.masthead{position:sticky;top:0;z-index:40}
+.shot{display:flex;height:64px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.12)}
+.shot-tools{display:flex;align-items:center;padding:0 16px;flex:none;background:linear-gradient(180deg,#8b5a34,#6e4325 50%,#5a361d)}
+.shot-tools .seg{background:rgba(0,0,0,.28)}
+.shot-tools .seg button{padding:4px 12px;font-size:12.5px;color:rgba(243,230,204,.78)}
+.shot-tools .seg button.on{color:#2a1a0e}
+.shot-tools .seg-ind{background:#f3e6cc;box-shadow:none}
+/* Fixed table colours (not themed): wood, cushion, felt. */
+.shot-brand{display:flex;align-items:center;gap:11px;width:232px;padding:0 16px 0 24px;flex:none;color:#f3e6cc;
+  background:linear-gradient(180deg,#8b5a34,#6e4325 50%,#5a361d);box-shadow:inset -2px 0 0 rgba(0,0,0,.25)}
+.shot-brand b{display:block;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;line-height:1.2}
+.shot-brand small{display:block;font-size:11px;letter-spacing:.04em;opacity:.72;margin-top:2px}
+.shot-mark{width:22px;height:22px;border-radius:50%;flex:none;background:radial-gradient(circle at 36% 32%,#fff 0 18%,#e9e2d0 60%,#bdb39a);box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.shot-table{flex:1;min-width:0;position:relative;
+  background:
+    radial-gradient(120% 160% at 50% 50%,rgba(255,255,255,.06),transparent 60%),
+    linear-gradient(180deg,#8b5a34 0,#6e4325 8px,#123f2a 8px,#123f2a 11px,#1d6b47 11px,#1d6b47 53px,#123f2a 53px,#123f2a 56px,#6e4325 56px,#5a361d 64px)}
+.shot svg{display:block;width:100%;height:100%}
+.shot .diamond{fill:#efe3c8;opacity:.85}
+.shot .cushion{fill:#123f2a}
+.shot .jaw-cut{fill:#1d6b47}
+.shot .pocket-rim{fill:#4a2f1b;stroke:#2b1a0e;stroke-width:1}
+.shot .ball-shadow{fill:#000;opacity:.28}
+.shot .ball-edge{fill:none;stroke:rgba(0,0,0,.35);stroke-width:.8}
+.shot .ball-shine{fill:#fff;opacity:.35}
+.shot .stick-shadow{fill:#000;opacity:.2}
+.shot g{transform-box:fill-box;transform-origin:center}
+.shot .spot8 text{font:800 8.6px/1 var(--font);fill:#111;text-anchor:middle;dominant-baseline:central}
+
+/* ---------- schedule ---------- */
+.match{display:grid;grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.match:first-of-type{border-top:0}
+.match .h{text-align:right}
+.match .sc{text-align:center;font-variant-numeric:tabular-nums;font-weight:650}
+.match .sc small{display:block;font-size:11px;font-weight:400;color:var(--faint)}
+.match .lose{color:var(--muted)}
+.match .me{color:var(--accent);font-weight:600}
+.match .focus{font-weight:650}
+.match.bye{color:var(--faint);font-size:13.5px}
+
+/* ---------- search ---------- */
+.search{position:relative}
+.search input{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--surface-2);border:0;border-radius:12px;padding:9px 12px 9px 34px;outline:none}
+.search input::placeholder{color:var(--faint)}
+.search svg{position:absolute;left:11px;top:50%;translate:0 -50%;color:var(--faint)}
+.results{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:var(--surface);border-radius:12px;padding:4px;box-shadow:0 10px 30px rgba(0,0,0,.14),0 0 0 1px var(--line);
+  transform-origin:top center;opacity:0;transform:scale(.98) translateY(-2px);visibility:hidden;
+  transition:opacity 100ms ease,transform 100ms ease,visibility 0s 100ms}
+.results.open{opacity:1;transform:none;visibility:visible;transition:opacity 140ms var(--ease-out),transform 140ms var(--ease-out)}
+.results a{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:8px;font-size:14px}
+.results a.active{background:var(--surface-2)}
+.results small{color:var(--faint)}
+
+/* ---------- inputs ---------- */
+select,.input{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--surface-2);border:0;border-radius:12px;padding:9px 12px;outline:none}
+label.f{display:grid;gap:6px;font-size:12px;color:var(--muted)}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:14px}
+.note{font-size:13px;color:var(--muted);margin:12px 0 0}
+.banner{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13.5px;color:var(--muted);margin-bottom:18px}
+.banner a{white-space:nowrap;color:var(--text);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+
+/* ---------- hover only for real pointers ---------- */
+@media (hover:hover) and (pointer:fine){
+  .nav a:hover,.seg a:hover,.seg button:hover,.tabs button:hover,h2 a:hover{color:var(--text)}
+  .results a:hover{background:var(--surface-2)}
+  td a:hover,.link:hover{text-decoration:underline;text-underline-offset:3px}
+  th.sortable:hover{color:var(--text)}
+}
+
+/* ---------- motion: page change + first-visit entrance ---------- */
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-old(main){animation:vt-out 120ms ease both}
+::view-transition-new(main){animation:vt-in 180ms var(--ease-out) both}
+@keyframes vt-out{to{opacity:0}}
+::view-transition-old(main){animation-duration:100ms}
+@keyframes vt-in{from{opacity:0;transform:translateY(6px)}}
+
+@media (prefers-reduced-motion: reduce){
+  .press:active{transform:none}
+  .seg-ind,.tab-ind{transition:none}
+  .bar b{transition:none}
+  .grow .bar b{transform:none}
+  .results,.results.open{transform:none}
+  ::view-transition-new(main){animation:fade 120ms ease both}
+  /* Cards crossfade instead of turning. */
+  .flip-inner,.flip.flipped .flip-inner{transform:none;transition:none}
+  .flip-face{transition:opacity 150ms ease}
+  .flip-face.back{transform:none;opacity:0}
+  .flip.flipped .flip-face.back{opacity:1}
+  .flip.flipped .flip-face.front{opacity:0}
+  .flip-face::after{display:none}
+  .flip:not(.flipped) .front:hover{transform:none}
+  @keyframes fade{from{opacity:0}}
+}
+
+/* ---------- mobile ---------- */
+.tabbar{display:none}
+@media (max-width:1060px){ .cols-team{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:980px){ .cols-3{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{display:none}
+  .topbar{display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:30;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .topbar .search{flex:1}
+  main{padding:14px 16px calc(92px + env(safe-area-inset-bottom))}
+  .cols-2,.cols-3{grid-template-columns:minmax(0,1fr)}
+  .stats{gap:8px} .stat{padding:10px 12px} .stat .v{font-size:19px}
+  .vs{grid-template-columns:minmax(0,1fr);gap:4px}
+  .vs .r{text-align:left}
+  .card{padding:16px} .tbl{margin:0 -16px;padding:0 16px}
+  .hide-sm{display:none}
+  .bar i{width:28px} td{padding:10px 7px} th{padding:0 7px 10px}
+  td.l{white-space:normal;min-width:96px}
+  .match{grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr);gap:8px;font-size:14px}
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+  .tabbar a{display:grid;justify-items:center;gap:3px;padding:5px 0;font-size:10.5px;color:var(--faint);user-select:none;-webkit-user-select:none}
+  .tabbar a.on{color:var(--text)}
+}
+</style>
+</head>
+<body>
+<header class="masthead" id="masthead"></header>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <div>
+    <div class="topbar"><a href="#/home" class="ball" aria-label="Home"></a><div class="search" id="search-m"></div></div>
+    <main id="main"></main>
+  </div>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+
+<script>
+/* =====================================================================
+   DATA: snapshot of leagues.societybilliards.com taken 2026-11-29.
+   ===================================================================== */
+const TODAY = "2026-11-29";
+const ME = "JD Jariwala";
+
+const DATA = {
+  leagues: {
+    mon: {
+      key:"mon", night:"Monday", name:"Monday Scramble", season:"Fall 2026", time:"7:00 PM",
+      myTeam:"Balls in Hand", format:"wl",
+      standings:[
+        ["Pocket Rockets",8,3,1,172,133,.564],["The Miscues",7,4,1,149,114,.567],["Chalk Dirty to Me",7,4,1,161,146,.524],
+        ["Double Kiss ♛♛",7,4,1,156,142,.523],["The Expendables",6,5,1,165,134,.552],["Noah's Ark",6,5,1,163,156,.511],
+        ["Bad English",6,5,1,155,158,.495],["Balls in Hand",6,5,1,147,153,.490],["Bohemian Rack City",6,5,1,155,164,.486],
+        ["Just The Cue Tip",6,6,0,156,149,.511],["A Horse With No Name",6,6,0,157,178,.469],["Evil Empire",4,7,1,146,162,.474],
+        ["Dogzilla",4,7,1,151,168,.473],["Good Defense",3,9,0,128,175,.422],["Cue Crew",2,9,1,124,153,.448]
+      ],
+      top:[["Doug Roll",8,8,17,3,.85],["Joe C. Diaz",5,5,27,7,.7941],["Alex Porush",7,7,15,4,.7895],["Francis Lim",5,5,19,6,.76],["Scott Van Wye",6,6,24,8,.75]],
+      // roster: name, HC8, HC9, 8W,8L, 9W,9L, S8W,S8L, S9W,S9L
+      rosters:{
+        "Balls in Hand":[
+          ["Anson Gomes",3,3,0,0,0,0,0,0,0,0],["Satya Prafful",4,4,4,6,0,0,5,4,0,0],["Dimitri \"Can't Sink\" Katsanos",2,2,3,4,3,4,1,5,4,1],
+          ["Alex Porush",7,7,4,1,5,1,1,2,5,0],["Thomas Swift",3,3,2,3,4,10,1,2,7,3],["Sean Ng Park",5,5,4,5,5,10,2,6,9,2],
+          ["JD Jariwala",3,3,5,8,6,10,4,5,5,7],["Alison Yi",2,2,2,8,6,3,2,6,6,2],["Kiran Sanjeevan",5,5,1,4,2,5,2,1,2,3],
+          ["Zafer Barutcuoglu",4,4,4,3,2,2,2,3,2,1],["Evan Chen",3,3,0,0,2,2,0,0,2,1]
+        ],
+        "Double Kiss ♛♛":[
+          ["Sasha Bhatnagar",3,3,8,2,1,3,5,3,0,3],["Angel Rivera",4,4,5,3,2,1,3,3,1,1],["Maya Lee",4,4,0,0,7,9,0,0,7,7],
+          ["Frank Ungerer",4,4,5,5,3,2,4,3,1,4],["Victoria Mininni",2,2,0,0,0,8,0,0,4,2],["Jamie Boudreaux",4,4,7,4,4,4,8,3,6,1],
+          ["Mary “Big Dawg” Johnson",5,5,3,3,7,3,5,0,4,4],["Purin Waranimman",4,4,9,2,3,2,6,3,1,4],["Stuart McCarthy",7,7,6,4,2,2,6,2,2,1],
+          ["Ayden Byrnes",5,5,6,6,2,1,7,3,2,1]
+        ]
+      },
+      schedule:`
+2026-08-31
+Chalk Dirty to Me|15|Evil Empire|6
+The Miscues|17|Bohemian Rack City|5
+Noah's Ark|19|The Expendables|12
+Balls in Hand|16|Cue Crew|15
+Just The Cue Tip|20|Bad English|17
+Dogzilla|14|A Horse With No Name|16
+Pocket Rockets|0|Bye|0
+Double Kiss ♛♛|12|Good Defense|16
+2026-09-14
+Evil Empire|11|The Expendables|18
+Bohemian Rack City|17|Balls in Hand|16
+Bad English|13|Chalk Dirty to Me|18
+The Miscues|10|A Horse With No Name|18
+Noah's Ark|0|Bye|0
+Cue Crew|14|Good Defense|16
+Just The Cue Tip|6|Double Kiss ♛♛|16
+Pocket Rockets|17|Dogzilla|8
+2026-09-21
+Evil Empire|16|Balls in Hand|8
+Bad English|20|The Expendables|16
+A Horse With No Name|13|Bohemian Rack City|16
+Bye|0|Chalk Dirty to Me|0
+Good Defense|2|The Miscues|15
+Double Kiss ♛♛|16|Noah's Ark|19
+Pocket Rockets|17|Cue Crew|14
+Dogzilla|10|Just The Cue Tip|17
+2026-09-28
+Evil Empire|17|Bad English|19
+Balls in Hand|8|A Horse With No Name|15
+The Expendables|0|Bye|0
+Bohemian Rack City|15|Good Defense|12
+Chalk Dirty to Me|19|Double Kiss ♛♛|8
+The Miscues|15|Pocket Rockets|17
+Noah's Ark|14|Dogzilla|17
+Cue Crew|10|Just The Cue Tip|17
+2026-10-05
+A Horse With No Name|17|Evil Empire|13
+Bad English|0|Bye|0
+Good Defense|5|Balls in Hand|14
+The Expendables|17|Double Kiss ♛♛|4
+Pocket Rockets|12|Bohemian Rack City|16
+Dogzilla|20|Chalk Dirty to Me|7
+Just The Cue Tip|0|The Miscues|4
+Cue Crew|16|Noah's Ark|8
+2026-10-12
+Evil Empire|0|Bye|0
+A Horse With No Name|14|Good Defense|12
+Double Kiss ♛♛|16|Bad English|7
+Balls in Hand|14|Pocket Rockets|17
+The Expendables|16|Dogzilla|9
+Bohemian Rack City|14|Just The Cue Tip|12
+Chalk Dirty to Me|17|Cue Crew|4
+The Miscues|16|Noah's Ark|9
+2026-10-19
+Good Defense|13|Evil Empire|16
+Bye|0|Double Kiss ♛♛|0
+Pocket Rockets|16|A Horse With No Name|7
+Dogzilla|15|Bad English|19
+Just The Cue Tip|10|Balls in Hand|13
+Cue Crew|16|The Expendables|13
+Noah's Ark|17|Bohemian Rack City|15
+The Miscues|19|Chalk Dirty to Me|9
+2026-10-26
+Evil Empire|8|Double Kiss ♛♛|17
+Good Defense|7|Pocket Rockets|16
+Bye|0|Dogzilla|0
+A Horse With No Name|20|Just The Cue Tip|18
+Bad English|4|Cue Crew|0
+Balls in Hand|9|Noah's Ark|19
+The Expendables|17|The Miscues|9
+Bohemian Rack City|15|Chalk Dirty to Me|16
+2026-11-02
+Pocket Rockets|17|Evil Empire|18
+Double Kiss ♛♛|16|Dogzilla|13
+Just The Cue Tip|14|Good Defense|2
+Bye|0|Cue Crew|0
+Noah's Ark|19|A Horse With No Name|9
+The Miscues|18|Bad English|8
+Chalk Dirty to Me|16|Balls in Hand|19
+Bohemian Rack City|16|The Expendables|13
+2026-11-09
+Evil Empire|13|Dogzilla|16
+Pocket Rockets|17|Just The Cue Tip|8
+Cue Crew|14|Double Kiss ♛♛|15
+Good Defense|13|Noah's Ark|18
+Bye|0|The Miscues|0
+A Horse With No Name|11|Chalk Dirty to Me|17
+Bad English|17|Bohemian Rack City|12
+The Expendables|10|Balls in Hand|14
+2026-11-16
+Just The Cue Tip|17|Evil Empire|15
+Dogzilla|17|Cue Crew|16
+Noah's Ark|10|Pocket Rockets|16
+Double Kiss ♛♛|17|The Miscues|9
+Chalk Dirty to Me|11|Good Defense|21
+Bohemian Rack City|0|Bye|0
+The Expendables|17|A Horse With No Name|7
+Balls in Hand|16|Bad English|13
+2026-11-23
+Evil Empire|13|Cue Crew|5
+Just The Cue Tip|17|Noah's Ark|11
+The Miscues|17|Dogzilla|12
+Pocket Rockets|10|Chalk Dirty to Me|16
+Bohemian Rack City|14|Double Kiss ♛♛|19
+Good Defense|9|The Expendables|16
+Bye|0|Balls in Hand|0
+A Horse With No Name|10|Bad English|18
+2026-11-30
+Noah's Ark|0|Evil Empire|0
+Cue Crew|0|The Miscues|0
+Chalk Dirty to Me|0|Just The Cue Tip|0
+Dogzilla|0|Bohemian Rack City|0
+The Expendables|0|Pocket Rockets|0
+Balls in Hand|0|Double Kiss ♛♛|0
+Bad English|0|Good Defense|0
+A Horse With No Name|0|Bye|0
+2026-12-07
+Evil Empire|0|The Miscues|0
+Noah's Ark|0|Chalk Dirty to Me|0
+Cue Crew|0|Bohemian Rack City|0
+The Expendables|0|Just The Cue Tip|0
+2026-12-14
+Dogzilla|0|Balls in Hand|0
+Bad English|0|Pocket Rockets|0
+Double Kiss ♛♛|0|A Horse With No Name|0
+Good Defense|0|Bye|0
+2026-12-21
+Bohemian Rack City|0|Evil Empire|0
+Chalk Dirty to Me|0|The Expendables|0
+Balls in Hand|0|The Miscues|0
+Bad English|0|Noah's Ark|0
+A Horse With No Name|0|Cue Crew|0
+Bye|0|Just The Cue Tip|0
+Good Defense|0|Dogzilla|0
+Double Kiss ♛♛|0|Pocket Rockets|0`
+    },
+    wed: {
+      key:"wed", night:"Wednesday", name:"Wednesday 8-Ball", season:"Fall 2026", time:"7:00 PM",
+      myTeam:"WTF", format:"wl",
+      standings:[
+        ["Am I Breaking?",11,1,1,172,134,.562],["Money Shot",8,3,2,160,159,.502],["Ball of Duty",8,4,1,165,134,.552],
+        ["Sweepyheads",7,4,2,133,112,.543],["Vinny's Cues",7,4,2,140,128,.522],["WTF",7,5,1,167,154,.520],
+        ["Billymarks",6,6,1,141,131,.518],["Rackz & Ballz",6,6,1,134,126,.515],["Could've Ran Out",5,6,2,146,136,.518],
+        ["Cabron Fiber",5,6,2,148,154,.490],["Rack Bastards",5,6,2,121,130,.482],["Chalkoholics",4,7,2,137,148,.481],
+        ["Anxiety Nerves And Luck",4,7,2,143,165,.464],["Menace To Sobriety",4,8,1,145,163,.471],["Cue Tang Clan",3,8,2,129,151,.461],
+        ["The Cue-tips",1,10,2,102,158,.392]
+      ],
+      top:[["Salah Benayoub",7,16,1,.9412],["Geoff Butson",7,14,2,.875],["Jonathan Parker",7,14,2,.875],["Oussama El Hadrouni",6,28,5,.8485],["Matt Artz",7,31,6,.8378]],
+      // roster: name, HC, W, L
+      rosters:{
+        "WTF":[
+          ["Salah Benayoub",7,16,1],["Louis Pioli",6,42,15],["Alex Porush",7,19,7],['Jimmy "Jet" Tran',8,9,6],["Conor Frizzelle",4,4,3],
+          ["Stephen Ingram",5,20,19],["Michael Secondo",4,16,16],["Dwaine Mitchell",4,8,10],["Mike Davie",3,9,19],["JD Jariwala",3,12,26],["Jack McNeil",5,0,0]
+        ]
+      },
+      schedule:`
+2026-09-02
+Vinny's Cues|17|Anxiety Nerves And Luck|13
+Chalkoholics|16|Cue Tang Clan|12
+Rack Bastards|14|The Cue-tips|7
+BYE|0|Cabron Fiber|0
+BYE|0|Ball of Duty|0
+Money Shot|16|Rackz & Ballz|14
+Billymarks|13|Could've Ran Out|12
+Am I Breaking?|13|Sweepyheads|12
+WTF|13|Menace To Sobriety|11
+2026-09-09
+BYE|0|Vinny's Cues|0
+BYE|0|Rack Bastards|0
+Chalkoholics|14|Money Shot|16
+Anxiety Nerves And Luck|16|Billymarks|15
+Cue Tang Clan|10|Am I Breaking?|13
+The Cue-tips|8|WTF|16
+Cabron Fiber|16|Menace To Sobriety|14
+Ball of Duty|16|Sweepyheads|14
+Rackz & Ballz|11|Could've Ran Out|14
+2026-09-16
+Vinny's Cues|13|Rack Bastards|6
+BYE|0|Chalkoholics|0
+BYE|0|Anxiety Nerves And Luck|0
+Money Shot|11|Cue Tang Clan|16
+Billymarks|15|The Cue-tips|8
+Am I Breaking?|16|Cabron Fiber|14
+WTF|10|Ball of Duty|14
+Menace To Sobriety|9|Rackz & Ballz|14
+Sweepyheads|14|Could've Ran Out|6
+2026-09-23
+Chalkoholics|13|Vinny's Cues|11
+Rack Bastards|15|Anxiety Nerves And Luck|16
+Cue Tang Clan|0|BYE|0
+The Cue-tips|0|BYE|0
+Cabron Fiber|16|Money Shot|12
+Ball of Duty|12|Billymarks|3
+Rackz & Ballz|5|Am I Breaking?|13
+Could've Ran Out|16|WTF|14
+Sweepyheads|11|Menace To Sobriety|17
+2026-09-30
+Vinny's Cues|0|BYE|0
+Money Shot|0|BYE|0
+Billymarks|0|Rack Bastards|4
+Am I Breaking?|16|Chalkoholics|15
+WTF|16|Anxiety Nerves And Luck|15
+Menace To Sobriety|10|Cue Tang Clan|16
+Sweepyheads|12|The Cue-tips|5
+Could've Ran Out|16|Cabron Fiber|10
+Rackz & Ballz|11|Ball of Duty|14
+2026-10-07
+Cue Tang Clan|10|Vinny's Cues|11
+Anxiety Nerves And Luck|11|The Cue-tips|13
+Cabron Fiber|16|Chalkoholics|7
+Rack Bastards|16|Ball of Duty|14
+Rackz & Ballz|0|BYE|0
+Could've Ran Out|0|BYE|0
+Money Shot|16|Sweepyheads|11
+Menace To Sobriety|10|Billymarks|14
+WTF|12|Am I Breaking?|16
+2026-10-14
+Vinny's Cues|9|The Cue-tips|5
+Cue Tang Clan|14|Cabron Fiber|16
+Anxiety Nerves And Luck|16|Ball of Duty|10
+Chalkoholics|6|Rackz & Ballz|13
+Rack Bastards|16|Could've Ran Out|12
+BYE|0|Sweepyheads|0
+BYE|0|Menace To Sobriety|0
+Money Shot|16|WTF|14
+Am I Breaking?|10|Billymarks|15
+2026-10-21
+Cabron Fiber|12|Vinny's Cues|18
+The Cue-tips|9|Ball of Duty|15
+Rackz & Ballz|16|Cue Tang Clan|9
+Anxiety Nerves And Luck|16|Could've Ran Out|15
+Sweepyheads|14|Chalkoholics|13
+Menace To Sobriety|16|Rack Bastards|9
+WTF|0|BYE|0
+Am I Breaking?|0|BYE|0
+Money Shot|16|Billymarks|14
+2026-10-28
+Vinny's Cues|16|Ball of Duty|14
+Cabron Fiber|10|Rackz & Ballz|16
+The Cue-tips|6|Could've Ran Out|16
+Cue Tang Clan|5|Sweepyheads|11
+Anxiety Nerves And Luck|15|Menace To Sobriety|16
+Chalkoholics|8|WTF|16
+Am I Breaking?|13|Rack Bastards|7
+BYE|0|Billymarks|0
+BYE|0|Money Shot|0
+2026-11-04
+Vinny's Cues|12|Am I Breaking?|16
+Billymarks|13|WTF|16
+Menace To Sobriety|15|Money Shot|16
+BYE|0|Sweepyheads|0
+Could've Ran Out|0|BYE|0
+Rackz & Ballz|12|Rack Bastards|9
+Ball of Duty|15|Chalkoholics|13
+Cabron Fiber|16|Anxiety Nerves And Luck|5
+The Cue-tips|12|Cue Tang Clan|13
+2026-11-07
+Vinny's Cues|11|Menace To Sobriety|15|Make-up
+2026-11-11
+Could've Ran Out|14|Vinny's Cues|16
+Sweepyheads|11|Rackz & Ballz|6
+Ball of Duty|15|Menace To Sobriety|6
+Cabron Fiber|12|WTF|16
+The Cue-tips|10|Am I Breaking?|16
+Cue Tang Clan|13|Billymarks|19
+Anxiety Nerves And Luck|10|Money Shot|16
+Chalkoholics|0|BYE|0
+Rack Bastards|0|BYE|0
+2026-11-14
+Could've Ran Out|12|Am I Breaking?|14|Make-up · 12:00 PM
+2026-11-18
+Sweepyheads|10|Vinny's Cues|6
+Could've Ran Out|13|Menace To Sobriety|6
+WTF|15|Rackz & Ballz|12
+Ball of Duty|10|Am I Breaking?|16
+Billymarks|20|Cabron Fiber|10
+Money Shot|21|The Cue-tips|19
+BYE|0|Cue Tang Clan|0
+BYE|0|Anxiety Nerves And Luck|0
+Rack Bastards|9|Chalkoholics|16
+2026-11-25
+WTF|9|Sweepyheads|13
+Rackz & Ballz|4|Billymarks|0
+Ball of Duty|16|Money Shot|4
+Cabron Fiber|0|BYE|0
+The Cue-tips|0|BYE|0
+Cue Tang Clan|11|Rack Bastards|16
+Chalkoholics|16|Anxiety Nerves And Luck|10
+2026-12-02
+WTF|0|Vinny's Cues|0
+Menace To Sobriety|0|Am I Breaking?|0
+Billymarks|0|Sweepyheads|0
+Could've Ran Out|0|Money Shot|0
+BYE|0|Rackz & Ballz|0
+Ball of Duty|0|BYE|0
+Rack Bastards|0|Cabron Fiber|0
+Chalkoholics|0|The Cue-tips|0
+Anxiety Nerves And Luck|0|Cue Tang Clan|0
+2026-12-09
+Rackz & Ballz|0|Vinny's Cues|0
+Ball of Duty|0|Could've Ran Out|0
+Sweepyheads|0|Cabron Fiber|0
+The Cue-tips|0|Menace To Sobriety|0
+2026-12-16
+WTF|0|Cue Tang Clan|0
+Am I Breaking?|0|Anxiety Nerves And Luck|0
+Billymarks|0|Chalkoholics|0
+Money Shot|0|Rack Bastards|0
+2026-12-23
+Vinny's Cues|0|Money Shot|0
+BYE|0|Billymarks|0
+Am I Breaking?|0|BYE|0
+Rack Bastards|0|WTF|0
+Menace To Sobriety|0|Chalkoholics|0
+Sweepyheads|0|Anxiety Nerves And Luck|0
+Could've Ran Out|0|Cue Tang Clan|0
+Rackz & Ballz|0|The Cue-tips|0
+Ball of Duty|0|Cabron Fiber|0
+2026-12-30
+Billymarks|0|Vinny's Cues|0
+Am I Breaking?|0|Money Shot|0
+BYE|0|WTF|0
+Menace To Sobriety|0|BYE|0
+Rack Bastards|0|Sweepyheads|0
+Could've Ran Out|0|Chalkoholics|0
+Anxiety Nerves And Luck|0|Rackz & Ballz|0
+Cue Tang Clan|0|Ball of Duty|0
+The Cue-tips|0|Cabron Fiber|0`
+    },
+    sun: {
+      key:"sun", night:"Sunday", name:"Sunday Level Up 8-Ball", season:"Fall 2026", time:"12:30 PM",
+      myTeam:"The Strokes", format:"points",
+      // team, P, B, SW, SL, RW, RL, PCT
+      standings:[
+        ["♔ Rack n Rollers ♚",1371,0,33,15,101,50,.669],["The Strokes",1189,0,34,14,85,57,.599],["Table Terrors™️",1103,0,28,20,84,62,.575],
+        ["Starting From Scratch",1102,0,30,18,81,66,.551],["Pool Fish",1049,0,28,16,80,56,.588],["Rec Crew",1044,0,23,19,74,62,.544],
+        ["Chalk and Awe",999,0,18,30,66,78,.458],["Terror on the Green",967,0,17,31,64,86,.427],["Straight Outta Coaches",951,0,23,25,71,74,.490],
+        ["MENTORS",0,0,0,46,0,115,0]
+      ],
+      // top: name, HC, W, L, PCT (as published)
+      top:[["JD Jariwala","SLV",7,3,.6216],["Gerald Sinclair","SLV",7,3,.6286],["Diego Aquino","SLV",6,0,.8182],["Max Carlsen","SLV",5,1,.7727],["Ruben Vecino","SLV",7,1,.7692]],
+      // roster: name, HC, P, W, L, RW, RL, Runs
+      rosters:{
+        "The Strokes":[
+          ["JD Jariwala","SLV",334,7,3,23,14,0],["Stanislav Mushits","BRZ",162,4,3,12,10,0],["Jack Cheng","BRZ",152,6,0,14,4,0],
+          ["Rachel Harkins","BRZ",138,4,2,11,7,0],["Holly Kandel","BRZ",84,3,1,6,6,0],["Hershal Satam","BRZ",75,2,2,5,7,0],["Jessica Yue","BRZ",34,0,3,0,9,0]
+        ]
+      },
+      // home | SW | R | away | SW | R
+      schedule:`
+2026-08-30
+The Strokes|4|0|MENTORS|0|0
+♔ Rack n Rollers ♚|3|9|Straight Outta Coaches|1|3
+Table Terrors™️|2|6|Starting From Scratch|2|6
+Pool Fish|3|7|Chalk and Awe|1|6
+Rec Crew|4|11|Terror on the Green|0|1
+2026-09-13
+Rec Crew|2|7|Pool Fish|2|5
+Chalk and Awe|4|11|Terror on the Green|0|2
+♔ Rack n Rollers ♚|4|0|MENTORS|0|0
+Starting From Scratch|4|0|Straight Outta Coaches|0|0
+The Strokes|2|6|Table Terrors™️|2|6
+2026-09-20
+The Strokes|2|6|♔ Rack n Rollers ♚|2|6
+Rec Crew|4|11|Chalk and Awe|0|2
+Pool Fish|3|8|Table Terrors™️|1|4
+Straight Outta Coaches|4|0|MENTORS|0|0
+Starting From Scratch|3|7|Terror on the Green|1|5
+2026-09-27
+♔ Rack n Rollers ♚|3|8|Chalk and Awe|1|3
+Straight Outta Coaches|2|8|The Strokes|2|6
+Rec Crew|2|6|Starting From Scratch|2|7
+Pool Fish|3|8|Terror on the Green|1|6
+Table Terrors™️|4|0|MENTORS|0|0
+2026-10-04
+The Strokes|1|7|Chalk and Awe|3|5
+♔ Rack n Rollers ♚|3|9|Pool Fish|1|5
+Terror on the Green|2|7|Straight Outta Coaches|2|6
+Table Terrors™️|4|9|Rec Crew|0|3
+Starting From Scratch|4|0|MENTORS|0|0
+2026-10-11
+♔ Rack n Rollers ♚|3|8|Table Terrors™️|1|6
+The Strokes|4|11|Terror on the Green|0|1
+Pool Fish|2|8|Starting From Scratch|2|5
+Chalk and Awe|4|0|MENTORS|0|0
+Rec Crew|2|6|Straight Outta Coaches|2|7
+2026-10-18
+Table Terrors™️|4|10|Terror on the Green|0|2
+Straight Outta Coaches|3|10|Chalk and Awe|1|4
+Pool Fish|4|0|MENTORS|0|0
+Starting From Scratch|2|6|The Strokes|2|6
+♔ Rack n Rollers ♚|2|8|Rec Crew|2|5
+2026-10-25
+♔ Rack n Rollers ♚|2|8|Starting From Scratch|2|6
+Terror on the Green|4|0|MENTORS|0|0
+Table Terrors™️|3|9|Chalk and Awe|1|3
+Pool Fish|3|7|Straight Outta Coaches|1|5
+The Strokes|3|8|Rec Crew|1|7
+2026-11-01
+Rec Crew|2|0|MENTORS|0|0
+Straight Outta Coaches|2|6|Table Terrors™️|2|6
+♔ Rack n Rollers ♚|2|7|Terror on the Green|2|7
+Chalk and Awe|3|10|Starting From Scratch|1|3
+The Strokes|3|7|Pool Fish|1|5
+2026-11-08
+♔ Rack n Rollers ♚|3|10|Straight Outta Coaches|1|3
+The Strokes|4|0|MENTORS|0|0
+Table Terrors™️|2|8|Starting From Scratch|2|5
+Terror on the Green|3|9|Rec Crew|1|4
+Pool Fish|4|10|Chalk and Awe|0|2
+2026-11-15
+♔ Rack n Rollers ♚|4|0|MENTORS|0|0
+Terror on the Green|3|8|Chalk and Awe|1|4
+Starting From Scratch|3|9|Straight Outta Coaches|1|3
+The Strokes|3|8|Table Terrors™️|1|5
+Rec Crew||6|Pool Fish||6
+2026-11-22
+♔ Rack n Rollers ♚|2|8|The Strokes|2|6
+Starting From Scratch|3|7|Terror on the Green|1|6
+Table Terrors™️|2|5|Pool Fish|2|7
+Straight Outta Coaches|4|0|MENTORS|0|0
+Rec Crew|3|9|Chalk and Awe|1|6
+2026-12-06
+Straight Outta Coaches|0|0|The Strokes|0|0
+Pool Fish|0|0|Terror on the Green|0|0
+♔ Rack n Rollers ♚|0|0|Chalk and Awe|0|0
+Rec Crew|0|0|Starting From Scratch|0|0
+MENTORS|0|0|Table Terrors™️|0|0
+2026-12-13
+♔ Rack n Rollers ♚|0|0|Pool Fish|0|0
+Chalk and Awe|0|0|The Strokes|0|0
+Rec Crew|0|0|Table Terrors™️|0|0
+Starting From Scratch|0|0|MENTORS|0|0
+Terror on the Green|0|0|Straight Outta Coaches|0|0
+2026-12-20
+Rec Crew|0|0|Straight Outta Coaches|0|0
+Chalk and Awe|0|0|MENTORS|0|0
+Table Terrors™️|0|0|♔ Rack n Rollers ♚|0|0
+Pool Fish|0|0|Starting From Scratch|0|0
+The Strokes|0|0|Terror on the Green|0|0
+2027-01-03
+♔ Rack n Rollers ♚|0|0|Rec Crew|0|0
+Starting From Scratch|0|0|The Strokes|0|0
+Chalk and Awe|0|0|Straight Outta Coaches|0|0
+Table Terrors™️|0|0|Terror on the Green|0|0
+MENTORS|0|0|Pool Fish|0|0`
+    }
+  },
+  otherLeagues:[{night:"Tuesday",name:"Tuesday Team 9-Ball"},{night:"Thursday",name:"Thursday 8-Ball"},{night:"Friday",name:"Friday Team 9-Ball"}],
+  me:{
+    name:"JD Jariwala",
+    nights:[["mon","3",20,30],["wed","3",12,26],["sun","SLV",7,3]],
+    // Sunday match log: date, W/L, pts, score, opponent, opHC, opTeam
+    sundayLog:[
+      ["11/22","W",45,"3-1","Ian N.","BRZ","♔ Rack n Rollers ♚"],["11/22","L",10,"1-3","Diego A.","SLV","♔ Rack n Rollers ♚"],
+      ["11/15","L",15,"3-1","Ruben V.","SLV","Table Terrors™️"],["11/01","W",45,"3-0","Max S.","SLV","Pool Fish"],
+      ["10/25","W",45,"2-3","Will H.","SLV","Rec Crew"],["10/18","L",15,"1-2","Sumant A.","BRZ","Starting From Scratch"],
+      ["10/11","W",45,"3-0","Gerald S.","SLV","Terror on the Green"],["10/04","W",45,"0-3","Crawford S.","SLV","Chalk and Awe"],
+      ["09/27","W",45,"3-2","Douglas A.","SLV","Straight Outta Coaches"],["09/20","W",24,"1-2","Renee R.","SLV","♔ Rack n Rollers ♚"]
+    ],
+    // season, HC, W, L, champions
+    history:[
+      ["Wednesday 8-Ball · Fall 2026","3",12,26,""],["Monday Scramble · Fall 2026","3",20,30,""],["Sunday Level Up 8-Ball · Fall 2026","SLV",7,3,""],
+      ["Monday Scramble · Summer 2026","3",46,54,"Rack and Roll"],["Monday Scramble · Winter 2025","3",24,52,"Rack and Roll"],
+      ["Monday Scramble · Summer 2025","3",16,26,"Pocket Rockets"],["Monday Scramble · Spring 2024","3",12,4,"Pocket Rockets"],
+      ["Monday Scramble · Fall 2023","3",10,8,"Bad English"],["Monday Scramble · Spring 2023","3",7,18,"Chalk Dirty to Me"],
+      ["Wednesday · Winter 2022/23","3",5,11,"Fast & Loose"],["Wednesday 8-Ball · Summer 2022","3",12,25,"WTF"],
+      ["Wednesday 8-Ball · Summer 2018","3",13,22,""],["Wednesday 8-Ball · Spring 2018","3",7,15,""],["Wednesday · Fall 2017","3",10,18,""],
+      ["Wednesday · Summer 2017","3",4,22,""],["Wednesday · Winter 2017","3",7,20,""],["Wednesday · Fall 2016","3",1,10,""],
+      ["Wednesday · Summer 2016","3",14,17,""],["Wednesday · Summer 2016 (II)","3",11,22,""]
+    ]
+  }
+};
+
+
+// Leaders pages (top 10 per league, read 2026-11-29).
+// mon: name, P, team, HC, 8W, 8L, 9W, 9L    (site order; ranking basis isn't shown)
+// wed: name, team, HC, W, L                  (ranked by PCT)
+// sun: name, team, HC, P, W, L, RW, RL       (ranked by points)
+const LEADERS = {
+  mon:[["Doug Roll",72,"A Horse With No Name",8,10,1,0,0],["Joe C. Diaz",119,"The Miscues",5,9,4,4,0],["Alex Porush",66,"Balls in Hand",7,4,1,5,1],
+       ["Francis Lim",86,"Bohemian Rack City",5,8,2,2,2],["Scott Van Wye",109,"Pocket Rockets",6,11,3,1,2],["Andy Gonzalez",47,"Chalk Dirty to Me",6,5,3,0,0],
+       ["Noah Hanser-Young",102,"Noah's Ark",4,4,2,7,3],["Jayden Cortez",54,"Chalk Dirty to Me",4,6,1,3,0],["Allison Chang",90,"Chalk Dirty to Me",4,4,6,5,0],
+       ["Bobby Leach",182,"Bad English",6,11,5,12,4]],
+  wed:[["Salah Benayoub","WTF",7,16,1],["Geoff Butson","Menace To Sobriety",7,14,2],["Jonathan Parker","Could've Ran Out",7,14,2],
+       ["Oussama El Hadrouni","Ball of Duty",6,28,5],["Matt Artz","Money Shot",7,31,6],["Gabriel Lopez","Cue Tang Clan",8,19,4],
+       ["Hanzel Evangelista","Cabron Fiber",7,26,6],["Kenny Ng","Sweepyheads",5,13,3],["Will Frey","Ball of Duty",6,11,3],["Brett Calkins","Chalkoholics",6,35,10]],
+  sun:[["JD Jariwala","The Strokes","SLV",334,7,3,23,14],["Gerald Sinclair","Terror on the Green","SLV",324,7,3,22,13],["Diego Aquino","♔ Rack n Rollers ♚","SLV",270,6,0,18,4],
+       ["Max Carlsen","♔ Rack n Rollers ♚","SLV",255,5,1,17,5],["Ruben Vecino","Table Terrors™️","SLV",247,7,1,20,6],["Douglas Acosta","Straight Outta Coaches","SLV",240,3,5,16,16],
+       ['Jean "Jay" Jarbath',"Terror on the Green","BRZ",234,5,6,20,16],["Renee Revis","♔ Rack n Rollers ♚","SLV",211,4,3,14,10],["Earl Duke","Rec Crew","SLV",210,4,3,15,9],
+       ["Crawford Shafbuch","Chalk and Awe","SLV",210,3,5,14,17]]
+};
+const LEADER_TOTALS = {mon:135, wed:161, sun:66};
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const enc = encodeURIComponent;
+const L = DATA.leagues;
+const LKEYS = ["mon","wed","sun"];
+// Night colours say which night; red is reserved for "you" (and loss text).
+const NIGHT_COLOR = {mon:"var(--mon)", wed:"var(--wed)", sun:"var(--sun)"};
+const ratio = (w,l) => (w+l) ? w/(w+l) : 0;
+const pct3 = v => v >= 1 ? "1.000" : v.toFixed(3).replace(/^0/,"");
+const pctWhole = v => Math.round(v*100) + "%";
+const ordinal = n => n + (["th","st","nd","rd"][(n%100-20)%10] || ["th","st","nd","rd"][n%100] || "th");
+const isBye = n => /^bye$/i.test(n);
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const asDate = d => new Date(d + "T12:00:00");
+const fmtDate = d => { const x = asDate(d); return `${DOW[x.getDay()]} ${MON[x.getMonth()]} ${x.getDate()}`; };
+const teamHref = (lk, t) => `#/team/${lk}/${enc(t)}`;
+const playerHref = n => `#/player/${enc(n)}`;
+const nightTag = lk => `<span class="night" style="--c:${NIGHT_COLOR[lk]}">${L[lk].night}</span>`;
+
+function parseSchedule(lk){
+  const lg = L[lk], weeks = [];
+  let week = null;
+  for(const raw of lg.schedule.trim().split("\n")){
+    const line = raw.trim();
+    if(!line) continue;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(line)){ week = {date:line, matches:[]}; weeks.push(week); continue; }
+    const p = line.split("|");
+    const m = lg.format === "points"
+      ? {home:p[0], hs:p[1]===""?null:+p[1], hr:+p[2], away:p[3], as:p[4]===""?null:+p[4], ar:+p[5]}
+      : {home:p[0], hs:+p[1], away:p[2], as:+p[3], note:p[4]||""};
+    const isPlaceholder = isBye(m.home) && isBye(m.away);
+    if(isPlaceholder) continue;
+    m.bye = isBye(m.home) || isBye(m.away);
+    m.played = week.date < TODAY;
+    week.matches.push(m);
+  }
+  return weeks.filter(w => w.matches.length);
+}
+const SCHED = Object.fromEntries(LKEYS.map(k => [k, parseSchedule(k)]));
+
+const opp = (m, team) => m.home === team ? m.away : m.home;
+function resultFor(m, team){
+  if(m.bye || !m.played) return null;
+  const mine = m.home === team ? m.hs : m.as, theirs = m.home === team ? m.as : m.hs;
+  if(mine == null) return "T";
+  return mine > theirs ? "W" : mine < theirs ? "L" : "T";
+}
+function teamMatches(lk, team){
+  return SCHED[lk].flatMap(w => w.matches.filter(m => m.home === team || m.away === team).map(m => ({...m, date:w.date})));
+}
+function standingOf(lk, team){
+  const i = L[lk].standings.findIndex(r => r[0] === team);
+  return i < 0 ? null : {rank:i+1, of:L[lk].standings.length, row:L[lk].standings[i]};
+}
+function recordOf(lk, team){
+  const s = standingOf(lk, team);
+  return L[lk].format === "points" ? `${s.row[3]}–${s.row[4]}` : `${s.row[1]}–${s.row[2]}`;
+}
+const recordUnit = lk => L[lk].format === "points" ? "sets" : "";
+
+const PLAYERS = (() => {
+  const where = new Map();
+  const add = (name, label) => { if(!where.has(name)) where.set(name, label); };
+  for(const lk of LKEYS){
+    for(const [team, rows] of Object.entries(L[lk].rosters)) rows.forEach(r => add(r[0], `${team} · ${L[lk].night}`));
+    LEADERS[lk].forEach(r => add(r[0], `${L[lk].night} leaders`));
+  }
+  return [...where].map(([name, sub]) => ({name, sub})).sort((a,b) => a.name.localeCompare(b.name));
+})();
+const TEAMS = LKEYS.flatMap(lk => L[lk].standings.map(r => ({name:r[0], lk})));
+
+/* =====================================================================
+   ICONS
+   ===================================================================== */
+const svg = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICON = {
+  home: svg('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>'),
+  table: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>'),
+  star: svg('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/>'),
+  cal: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>'),
+  user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+  scout: svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  search: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
+};
+
+/* =====================================================================
+   MOTION HELPERS
+   ===================================================================== */
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+// Sliding indicators remember where they were, so a re-render can slide
+// from the old item to the new one instead of appearing in place.
+const indicatorAt = {};
+function placeIndicator(container, key){
+  const ind = container.querySelector(".seg-ind,.tab-ind");
+  const on = container.querySelector(".on");
+  if(!ind || !on) return;
+  const target = {x:on.offsetLeft, w:on.offsetWidth};
+  const from = indicatorAt[key];
+  const setTo = p => { ind.style.transform = `translateX(${p.x}px)`; ind.style.width = `${p.w}px`; };
+  // First appearance: place without sliding. Later: start at the old spot, then slide.
+  ind.style.transition = "none";
+  setTo(from || target);
+  ind.getBoundingClientRect();             // commit the start position before transitioning
+  ind.style.transition = "";
+  setTo(target);
+  indicatorAt[key] = target;
+}
+
+// Win-% bars grow once, the first time a table appears, never on re-sort.
+function growBars(el){
+  if(reduceMotion.matches) return;
+  el.classList.add("grow");
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("grow")));
+}
+
+/* =====================================================================
+   SHELL
+   ===================================================================== */
+function renderShell(path){
+  const isOn = prefix => path.startsWith(prefix) ? "on" : "";
+  const myTeams = LKEYS.map(lk => {
+    const t = L[lk].myTeam, s = standingOf(lk, t);
+    const here = path === `team/${lk}/${enc(t)}`;
+    return `<a class="press ${here?"on":""}" href="${teamHref(lk,t)}"><span class="night" style="--c:${NIGHT_COLOR[lk]}"></span>${esc(t)}<span class="meta">${ordinal(s.rank)}</span></a>`;
+  }).join("");
+  $("#side").innerHTML = `
+    <div class="search" id="search-d"></div>
+    <nav class="nav">
+      <a class="press ${isOn("home")}" href="#/home">${ICON.home}Home</a>
+      <a class="press ${isOn("standings")}" href="#/standings/mon">${ICON.table}Standings</a>
+      <a class="press ${isOn("leaders")}" href="#/leaders/mon">${ICON.star}Leaders</a>
+      <a class="press ${isOn("schedule")}" href="#/schedule/mon">${ICON.cal}Schedule</a>
+      <a class="press ${path === "player/"+enc(ME) ? "on":""}" href="${playerHref(ME)}">${ICON.user}My stats</a>
+      <a class="press ${isOn("scout")}" href="#/scout">${ICON.scout}Scouting</a>
+    </nav>
+    <nav class="nav"><h6>My teams</h6>${myTeams}</nav>
+    <div class="side-foot">Prototype · data from Nov 29, 2026<br><a href="#/about" style="text-decoration:underline">What's new in this redesign</a></div>`;
+  $("#tabbar").innerHTML = [
+    ["home","#/home",ICON.home,"Home"],["standings","#/standings/mon",ICON.table,"Standings"],["schedule","#/schedule/mon",ICON.cal,"Schedule"],
+    ["player","#/player/"+enc(ME),ICON.user,"My stats"],["leaders","#/leaders/mon",ICON.star,"Leaders"]
+  ].map(([k,href,ic,label]) => `<a class="press ${isOn(k)}" href="${href}">${ic}${label}</a>`).join("");
+  mountSearch("#search-d"); mountSearch("#search-m");
+}
+
+function mountSearch(sel){
+  const host = $(sel);
+  if(!host) return;
+  host.innerHTML = `${ICON.search}<input type="search" placeholder="Search players or teams" aria-label="Search players or teams" autocomplete="off"><div class="results" role="listbox"></div>`;
+  const input = host.querySelector("input"), box = host.querySelector(".results");
+  let active = 0;
+  const draw = () => {
+    const q = input.value.trim().toLowerCase();
+    if(!q){ box.classList.remove("open"); return; }
+    const hits = [
+      ...PLAYERS.filter(p => p.name.toLowerCase().includes(q)).slice(0,6).map(p => ({href:playerHref(p.name), label:p.name, sub:p.sub})),
+      ...TEAMS.filter(t => t.name.toLowerCase().includes(q)).slice(0,4).map(t => ({href:teamHref(t.lk,t.name), label:t.name, sub:`Team · ${L[t.lk].night}`}))
+    ];
+    box.innerHTML = hits.length
+      ? hits.map((h,i) => `<a href="${h.href}" class="${i===active?"active":""}"><span class="ellip">${esc(h.label)}</span><small class="ellip">${esc(h.sub)}</small></a>`).join("")
+      : `<div class="empty" style="padding:12px">No matches</div>`;
+    box.classList.add("open");
+  };
+  const close = () => { input.value = ""; box.classList.remove("open"); };
+  input.addEventListener("input", () => { active = 0; draw(); });
+  input.addEventListener("keydown", e => {
+    const links = box.querySelectorAll("a");
+    if(e.key === "ArrowDown"){ active = Math.min(active+1, links.length-1); draw(); e.preventDefault(); }
+    if(e.key === "ArrowUp"){ active = Math.max(active-1, 0); draw(); e.preventDefault(); }
+    if(e.key === "Enter" && links[active]){ location.hash = links[active].getAttribute("href"); close(); input.blur(); }
+    if(e.key === "Escape") close();
+  });
+  input.addEventListener("blur", () => setTimeout(() => box.classList.remove("open"), 120));
+  box.addEventListener("click", close);
+}
+
+/* =====================================================================
+   COMPONENTS
+   ===================================================================== */
+function segmented(key, items, activeKey){
+  return `<div class="seg" data-ind="${key}" role="tablist"><span class="seg-ind"></span>${items.map(it =>
+    it.disabled
+      ? `<a aria-disabled="true" title="${esc(it.title||"")}">${it.label}</a>`
+      : `<a class="press ${it.key===activeKey?"on":""}" href="${it.href}" role="tab" aria-selected="${it.key===activeKey}">${it.label}</a>`).join("")}</div>`;
+}
+function nightSwitcher(base, active, {withOthers=false, query=""} = {}){
+  const items = LKEYS.map(lk => ({key:lk, label:L[lk].night, href:`#/${base}/${lk}${query}`}));
+  if(withOthers) DATA.otherLeagues.forEach(o => items.push({disabled:true, label:o.night, title:`${o.name} isn't in this prototype`}));
+  return segmented("night-"+base, items, active);
+}
+
+// Sortable table. Rows are plain objects; columns say how to show and sort them.
+function table({cols, rows, sortKey=null, sortDir="desc", highlight}){
+  const id = "t" + Math.random().toString(36).slice(2,8);
+  const state = {key:sortKey, dir:sortDir};
+  const draw = () => {
+    const col = cols.find(c => c.key === state.key);
+    const sorted = col ? rows.slice().sort((a,b) => {
+      const x = (col.sort || (r => r[col.key]))(a), y = (col.sort || (r => r[col.key]))(b);
+      const order = typeof x === "string" ? x.localeCompare(y) : x - y;
+      return state.dir === "asc" ? order : -order;
+    }) : rows;
+    const head = cols.map(c => {
+      const isSorted = c.key === state.key;
+      return `<th class="${c.l?"l":""} ${c.nosort?"":"sortable"} ${isSorted?"sorted":""} ${c.hide?"hide-sm":""}" data-k="${c.key}" ${c.title?`title="${esc(c.title)}"`:""} ${isSorted?`aria-sort="${state.dir==="asc"?"ascending":"descending"}"`:""}>${c.label}${isSorted?(state.dir==="asc"?" ↑":" ↓"):""}</th>`;
+    }).join("");
+    const body = sorted.map((r,i) => `<tr class="${highlight&&highlight(r)?"me":""}">${cols.map(c =>
+      `<td class="${c.l?"l":""} ${c.cls||""} ${c.hide?"hide-sm":""}">${c.fmt ? c.fmt(r,i) : esc(r[c.key])}</td>`).join("")}</tr>`).join("");
+    const host = document.getElementById(id);
+    host.innerHTML = `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    host.querySelectorAll("th.sortable").forEach(th => th.onclick = () => {
+      const c = cols.find(c => String(c.key) === th.dataset.k);
+      if(state.key === c.key) state.dir = state.dir === "asc" ? "desc" : "asc";
+      else { state.key = c.key; state.dir = c.l ? "asc" : "desc"; }
+      draw();                                // re-sort is instant: no bar growth
+    });
+  };
+  afterRender(() => { draw(); growBars(document.getElementById(id)); });
+  return `<div class="tbl" id="${id}"></div>`;
+}
+// The bar's colour comes from the cell; the stagger stops after 10 rows.
+const barCell = (v, i=0) => `<span class="bar"><i><b style="--v:${v.toFixed(3)};--d:${Math.min(i,10)*20}ms"></b></i>${pct3(v)}</span>`;
+const nameCell = name => `<a href="${playerHref(name)}">${esc(name)}</a>`;
+const teamCell = (lk, t) => `<a href="${teamHref(lk,t)}">${esc(t)}</a>`;
+
+let pending = [];
+const afterRender = fn => pending.push(fn);
+
+/* =====================================================================
+   PAGES
+   ===================================================================== */
+
+/* ---------- Rosters: one player's season record, whatever the league's columns ---------- */
+// Monday rosters split 8 / 9 / Scotch 8 / Scotch 9; the season record is all four together.
+function rosterRecord(lk, r){
+  if(lk === "mon") return {w:r[3]+r[5]+r[7]+r[9], l:r[4]+r[6]+r[8]+r[10], hc:`${r[1]}`};
+  if(lk === "wed") return {w:r[2], l:r[3], hc:r[1]};
+  return {w:r[3], l:r[4], hc:r[1]};
+}
+const MIN_GAMES_TO_RANK = 3;
+function topPlayers(lk, team, count){
+  return (L[lk].rosters[team] || [])
+    .map(r => { const rec = rosterRecord(lk, r); return {name:r[0], ...rec, pct:ratio(rec.w, rec.l)}; })
+    .filter(p => p.w + p.l >= MIN_GAMES_TO_RANK)
+    .sort((a,b) => b.pct - a.pct)
+    .slice(0, count);
+}
+const miniPlayer = p => `<div class="mini"><a href="${playerHref(p.name)}" ${p.name===ME?'style="color:var(--accent)"':""}>${esc(p.name)}</a>${barCell(p.pct)}</div>`;
+
+/* ---------- Flip cards: click the front to turn it over; ↺, a click on the back, or Esc turns it back ---------- */
+function flipCard({key, label, front, back, frontClass = "", backClass = ""}){
+  return `<div class="flip" data-flip="${key}">
+    <div class="flip-inner">
+      <div class="flip-face front card press ${frontClass}" tabindex="0" aria-expanded="false" aria-label="${esc(label)}: show details">${front}</div>
+      <div class="flip-face back card ${backClass}" inert>${back}<button class="unflip press" aria-label="Turn back">↺</button></div>
+    </div>
+  </div>`;
+}
+
+const FLIP_MS = 450;
+// moveFocus: keyboard flips carry focus to the visible face; mouse flips leave focus alone (no stray focus ring).
+function setFlipped(flip, isFlipped, {moveFocus = false} = {}){
+  if(flip.classList.contains("flipped") === isFlipped) return;
+  if(isFlipped) document.querySelectorAll("main .flip.flipped").forEach(other => setFlipped(other, false));   // one at a time
+  const front = flip.querySelector(".front"), back = flip.querySelector(".back"), inner = flip.querySelector(".flip-inner");
+  // Grow to fit a taller back while flipped; settle back to the front's own height afterwards.
+  if(isFlipped){
+    const frontHeight = inner.offsetHeight;
+    flip.dataset.frontHeight = frontHeight;
+    if(back.scrollHeight > frontHeight){
+      inner.style.height = `${frontHeight}px`;
+      inner.getBoundingClientRect();         // commit the start height before transitioning
+      inner.style.height = `${back.scrollHeight}px`;
+    }
+  } else if(inner.style.height){
+    inner.style.height = `${flip.dataset.frontHeight}px`;
+    setTimeout(() => { if(!flip.classList.contains("flipped")) inner.style.height = ""; }, 350);
+  }
+  flip.classList.add("turning");
+  setTimeout(() => flip.classList.remove("turning"), FLIP_MS);
+  flip.classList.toggle("flipped", isFlipped);
+  front.inert = isFlipped;
+  back.inert = !isFlipped;
+  front.setAttribute("aria-expanded", isFlipped);
+  if(moveFocus) (isFlipped ? back.querySelector(".unflip") : front).focus({preventScroll:true});
+  else if(!isFlipped && back.contains(document.activeElement)) document.activeElement.blur();   // focus can't stay on a hidden face
+  // Turning the season card back to the front redraws its rings once the front is showing.
+  if(!isFlipped && flip.dataset.flip === "season") setTimeout(startSeasonRings, 150);
+  updateShotPaused();
+}
+function wireFlips(){
+  document.querySelectorAll("main .flip").forEach(flip => {
+    const front = flip.querySelector(".front"), back = flip.querySelector(".back");
+    const isControl = e => e.target.closest("a, button") && !e.target.closest(".unflip");
+    front.addEventListener("click", e => { if(!isControl(e)) setFlipped(flip, true); });
+    front.addEventListener("keydown", e => {
+      if(e.target === front && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); setFlipped(flip, true, {moveFocus:true}); }
+    });
+    // e.detail is 0 when ↺ is pressed with Enter/Space rather than clicked.
+    back.addEventListener("click", e => { if(!isControl(e)) setFlipped(flip, false, {moveFocus:e.detail === 0}); });
+  });
+}
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape") document.querySelectorAll("main .flip.flipped").forEach(flip => setFlipped(flip, false, {moveFocus:true}));
+});
+
+// The back has to fit roughly the front's height (both faces share one grid cell),
+// so it carries the top 3 and the last 5 scores; the next game is already on the front.
+function teamBack(lk, team){
+  const results = teamMatches(lk, team).filter(m => m.played && !m.bye).slice(-5);
+  const chip = m => {
+    const r = resultFor(m, team), mine = m.home===team ? m.hs : m.as, theirs = m.home===team ? m.as : m.hs;
+    return `<span class="score-chip ${r}" title="${r} · ${fmtDate(m.date)} ${m.home===team?"vs":"@"} ${esc(opp(m,team))}">${mine ?? "—"}–${theirs ?? "—"}</span>`;
+  };
+  return `<div class="back-head"><span class="ellip">${esc(team)}</span></div>
+    <div class="back-label" style="margin-top:0">Top players</div>${topPlayers(lk, team, 3).map(miniPlayer).join("")}
+    <div class="back-label">Last 5</div><div class="score-chips">${results.map(chip).join("")}</div>
+    <a class="more" href="${teamHref(lk, team)}">Open team →</a>`;
+}
+
+function seasonBack(){
+  const row = ([lk, hc, w, l]) => {
+    const team = L[lk].myTeam;
+    const best = topPlayers(lk, team, 1)[0];
+    const form = teamMatches(lk, team).filter(m => m.played && !m.bye).slice(-5).map(m => resultFor(m, team));
+    return `<div class="season-row">
+      <span class="night" style="--c:${NIGHT_COLOR[lk]};font-size:14px;color:var(--text)">${L[lk].night}</span>
+      <span class="num" style="font-weight:600">${w}–${l}</span>
+      <span class="num">${pctWhole(ratio(w,l))}</span>
+      <span class="label">HC ${esc(hc)}</span>
+      <span class="label ellip">Team's best: ${best ? `${esc(best.name)} ${pctWhole(best.pct)}` : "—"}</span>
+      <span class="dots" title="${esc(team)}, last 5">${form.map(r => `<span class="dot ${r}"></span>`).join("")}</span>
+    </div>`;
+  };
+  return `<div class="back-head">My season, night by night</div>
+    <div class="season-rows">${DATA.me.nights.map(row).join("")}</div>
+    <a class="more" href="${playerHref(ME)}">All stats →</a>`;
+}
+
+function nextMatchBack(lk, me, them, meetings){
+  const side = team => {
+    const players = topPlayers(lk, team, 5);
+    return `<div><div class="back-label" style="margin-top:0">${esc(team)}: top 5</div>${players.length ? players.map(miniPlayer).join("") : `<div class="label">Roster not in the snapshot</div>`}</div>`;
+  };
+  const h2h = meetings.length ? meetings.map(m => `${fmtDate(m.date)}: ${esc(m.home)} ${m.hs}–${m.as} ${esc(m.away)}`).join(" · ") : "They haven't met yet this season.";
+  return `<div class="back-head">${esc(me)} vs ${esc(them)}</div>
+    <div class="vs-backs">${side(me)}${side(them)}</div>
+    <div class="back-label">Head to head</div><div class="label">${h2h}</div>
+    <a class="more" href="${teamHref(lk, them)}">Scout ${esc(them)} →</a>`;
+}
+
+/* ---------- My season: rings that draw each time Home opens ---------- */
+const RING_DURATION = 700, RING_GAP = 250;
+
+function seasonCard(){
+  const nights = DATA.me.nights.map(([lk, hc, w, l]) => ({lk, hc, w, l, pct:Math.round(ratio(w,l)*100)}));
+  const ring = n => `
+    <div class="ring-item">
+      <div class="ring">
+        <svg viewBox="0 0 80 80" aria-hidden="true">
+          <circle cx="40" cy="40" r="34" pathLength="100" class="ring-track"/>
+          <circle cx="40" cy="40" r="34" pathLength="100" class="ring-fill" style="stroke:${NIGHT_COLOR[n.lk]}" data-pct="${n.pct}"/>
+        </svg>
+        <span class="ring-num num" data-to="${n.pct}">${n.pct}%</span>
+      </div>
+      <div class="ring-label">${L[n.lk].night}</div>
+      <div class="label num">${n.w}–${n.l} · HC ${esc(n.hc)}</div>
+    </div>`;
+  return flipCard({key:"season", label:"My season",
+    front:`<h2>My season <a href="${playerHref(ME)}">All stats</a></h2><div class="rings">${nights.map(ring).join("")}</div>`,
+    back:seasonBack()});
+}
+
+// Ring and number share one clock so the count lands as the stroke does.
+const easeOutQuart = t => 1 - Math.pow(1 - t, 4);
+function startSeasonRings(){
+  const fills = [...document.querySelectorAll("main .ring-fill")];
+  const nums = [...document.querySelectorAll("main .ring-num")];
+  const finalOffset = fill => 100 - fill.dataset.pct;
+  if(reduceMotion.matches){
+    fills.forEach(f => f.style.strokeDashoffset = finalOffset(f));
+    return;
+  }
+  fills.forEach((fill, i) => {
+    const num = nums[i], to = +num.dataset.to, delay = i * RING_GAP;
+    fill.animate([{strokeDashoffset:100}, {strokeDashoffset:finalOffset(fill)}],
+      {duration:RING_DURATION, delay, easing:"cubic-bezier(.23,1,.32,1)", fill:"both"});
+    num.textContent = "0%";
+    const start = performance.now() + delay;
+    const tick = now => {
+      const t = Math.min(Math.max((now - start) / RING_DURATION, 0), 1);
+      num.textContent = Math.round(easeOutQuart(t) * to) + "%";
+      if(t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+/* ---------- Cue-and-ball strip: a physics-driven shot, then a long rest ----------
+   Positions come from a 1-D model, sampled once into WAAPI keyframes:
+   - balls roll with constant deceleration (rolling friction on the cloth);
+   - head-on hit between equal masses: the 8 leaves at RESTITUTION × the cue ball's speed;
+   - a rolling cue ball stops dead at contact, then its topspin re-grips and it creeps on at 2/7 of its speed;
+   - the 8 is given exactly the speed that stops it on the pocket lip ("barely made it"). */
+const SHOT = (() => {
+  const R = 12;                                // cue ball and 8 are the same size
+  const UNITS_PER_M = (2*R) / 0.05715;         // ball diameter 57.15 mm = 24 SVG units
+  const ROLL_DECEL = 0.25 * UNITS_PER_M;       // 0.25 m/s², in units/s²
+  const RESTITUTION = 0.95;
+  const TIP_GAP = 10;                          // cue tip rests 10 units behind the cue ball
+  const CUE_TO_BALL_SPEED = 1.7;               // ball leaves ~1.7× the tip speed (light ball, heavy cue)
+
+  const POCKET_X = 456, POCKET_R = 14, CUE_X = 82;        // drawing is 470 wide so it fits a ~900px window at 1:1
+  const LIP_X = POCKET_X - POCKET_R + 0.5;     // the 8's centre just over the pocket edge
+  // Place the 8 a whole number of turns from the lip, so its "8" faces up when it stops there.
+  const SPOT_UP_TURNS = 3;
+  const EIGHT_X = LIP_X - SPOT_UP_TURNS * 2*Math.PI * R;
+  const eightTravel = LIP_X - EIGHT_X;
+  const cueTravel = (EIGHT_X - 2*R) - CUE_X;                       // to contact
+  const v8 = Math.sqrt(2 * ROLL_DECEL * eightTravel);
+  const vImpact = v8 / RESTITUTION;
+  const vCue = Math.sqrt(vImpact**2 + 2 * ROLL_DECEL * cueTravel);
+  const vCreep = vImpact * 2/7;
+
+  // ms timeline: balls sit alone, the cue slides in, strokes, shoots, follows through and slides out.
+  const ENTER_START = 800, ENTER_END = 1500, PRACTICE_END = 2500, BACK_END = 3100, PAUSE_END = 3350;
+  const OFFSTAGE = -1500;                      // off the left end of the bar, even on a wide window
+  const BACKSWING = 34, FOLLOW = 18, EXIT_MS = 600;
+  const strokeMs = 1000 * 2 * (BACKSWING + TIP_GAP) / (vCue / CUE_TO_BALL_SPEED);   // constant acceleration from rest
+  const CONTACT = PAUSE_END + strokeMs;
+  const EXIT_START = CONTACT + 700;
+  const toEightMs = 1000 * (vCue - vImpact) / ROLL_DECEL;
+  const EIGHT_START = CONTACT + toEightMs;
+  const eightRollMs = 1000 * v8 / ROLL_DECEL;
+  const HANG_END = EIGHT_START + eightRollMs + 420;
+  const DROP_END = HANG_END + 140;
+  const LOOP = 14000, FADE_OUT = 12600, RESET = 13000, RETURN = 13400;
+
+  // Distance covered after t seconds by a ball launched at v that decelerates at ROLL_DECEL.
+  const rolled = (v, t) => { const stop = v / ROLL_DECEL; const s = Math.min(Math.max(t,0), stop); return v*s - ROLL_DECEL*s*s/2; };
+  const clamp01 = x => Math.min(Math.max(x, 0), 1);
+  const smooth = x => 0.5 - 0.5*Math.cos(Math.PI * clamp01(x));
+  const easeOutCubic = x => 1 - (1 - clamp01(x))**3;
+  const easeInCubic = x => clamp01(x)**3;
+  // Balls fade out late in the rest, jump home unseen, and fade back in before the next shot.
+  const ballOpacity = t => t < FADE_OUT ? 1 : t < RESET ? 1 - (t - FADE_OUT)/(RESET - FADE_OUT) : t < RETURN ? 0 : (t - RETURN)/(LOOP - RETURN);
+
+  function stickAt(t){
+    let x;
+    if(t < ENTER_START)       x = OFFSTAGE;
+    else if(t < ENTER_END)    x = OFFSTAGE * (1 - easeOutCubic((t - ENTER_START) / (ENTER_END - ENTER_START)));   // slides in, settles
+    else if(t < PRACTICE_END) x = -8 * (1 - Math.cos(2*Math.PI * (t - ENTER_END) / 500));                         // two feathering strokes
+    else if(t < BACK_END)     x = -BACKSWING * smooth((t - PRACTICE_END) / (BACK_END - PRACTICE_END));
+    else if(t < PAUSE_END)    x = -BACKSWING;                                                                       // the pause at the back
+    else if(t < CONTACT)      x = -BACKSWING + (BACKSWING + TIP_GAP) * ((t - PAUSE_END) / strokeMs)**2;              // accelerates through the ball
+    else {
+      const followed = TIP_GAP + FOLLOW * (1 - (1 - clamp01((t - CONTACT) / 150))**2);                             // follow-through, about one ball
+      x = followed + (OFFSTAGE - followed) * easeInCubic((t - EXIT_START) / EXIT_MS);                               // holds, then slides away
+    }
+    return {x, o:1};
+  }
+  function cueAt(t){
+    let x = 0;
+    if(t >= CONTACT) x = Math.min(rolled(vCue, (t - CONTACT)/1000), cueTravel);
+    if(t >= EIGHT_START + 50) x = cueTravel + rolled(vCreep, (t - EIGHT_START - 50)/1000);              // re-grips, then creeps
+    if(t >= RESET) x = 0;
+    return {x, o:ballOpacity(t), angle:x / R};
+  }
+  function eightAt(t){
+    let x = 0, o = ballOpacity(t), s = 1;
+    const rollSec = (t - EIGHT_START)/1000;
+    const speed = t >= EIGHT_START ? Math.max(v8 - ROLL_DECEL*rollSec, 0) / v8 : 0;          // 1 at launch, 0 at rest
+    if(t >= EIGHT_START) x = rolled(v8, rollSec);
+    const hangStart = EIGHT_START + eightRollMs;
+    if(t >= hangStart && t < HANG_END) x = eightTravel + 0.5 * Math.sin((t - hangStart)/42) * (1 - (t - hangStart)/420);   // teeters on the lip
+    if(t >= HANG_END && t < RESET){
+      const d = clamp01((t - HANG_END) / (DROP_END - HANG_END))**2;                                    // falls: gravity, so it speeds up
+      x = eightTravel + 5*d; s = 1 - 0.45*d; o = 1 - d;
+    }
+    if(t >= RESET){ x = 0; s = 1; }
+    return {x, o, s, speed, angle:x / R};
+  }
+  return {R, LOOP, CUE_X, EIGHT_X, POCKET_X, POCKET_R, stickAt, cueAt, eightAt, eightTravel, cueTravel, CONTACT, EIGHT_START, DROP_END};
+})();
+// Self-check: the 8 comes to rest on the lip and the cue ball reaches contact exactly.
+const hangStart = SHOT.DROP_END - 140 - 420;
+console.assert(Math.abs(SHOT.eightAt(hangStart - 1).x - SHOT.eightTravel) < 0.5, "8-ball should come to rest on the lip");
+console.assert(Math.abs(SHOT.cueAt(SHOT.EIGHT_START - 1).x - SHOT.cueTravel) < 0.5, "cue ball should reach the 8");
+console.assert(Math.cos(SHOT.eightAt(hangStart - 1).angle) > 0.99, "the 8 should stop spot-up");
+
+// The header band: the brand on the left end rail, the table (and the shot) to its right.
+// The table's rails, cushions and felt are CSS backgrounds so they span any width; the SVG draws
+// what sits on the table, anchored to the right so the pocket is always at the far end.
+function shotStrip(){
+  const {R, CUE_X, EIGHT_X, POCKET_X, POCKET_R} = SHOT;
+  const Y = 32;
+  const ball = (cls, x, fill, extra) => `
+      <g class="${cls}">
+        ${cls === "shot-eight" ? `<rect class="trail8" x="${x - R - 46}" y="${Y - 9}" width="50" height="18" rx="9" fill="url(#g-trail)"/>` : ""}
+        <circle cx="${x + 1.5}" cy="${Y + 2.5}" r="${R}" class="ball-shadow"/>
+        <g clip-path="url(#clip-${cls})"><circle cx="${x}" cy="${Y}" r="${R}" fill="url(#${fill})"/>${extra}</g>
+        <circle cx="${x}" cy="${Y}" r="${R}" class="ball-edge"/>
+        <ellipse cx="${x - 4}" cy="${Y - 5}" rx="3.2" ry="2.2" class="ball-shine"/>
+      </g>`;
+  const diamonds = [...Array(7)].map((_, i) => 60 * (i + 1)).map(x => `<circle cx="${x}" cy="4" r="1.7" class="diamond"/><circle cx="${x}" cy="60" r="1.7" class="diamond"/>`).join("");
+  return `<div class="shot">
+    <a class="shot-brand" href="#/home"><span class="shot-mark"></span><span><b>Society Billiards</b><small>Leagues · Fall 2026</small></span></a>
+    <div class="shot-table">
+    <svg viewBox="0 0 470 64" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+      <defs>
+        <radialGradient id="g-cue" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ddd6c4"/></radialGradient>
+        <radialGradient id="g-eight" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#3d3d3d"/><stop offset="1" stop-color="#050505"/></radialGradient>
+        <radialGradient id="g-hole" cx=".45" cy=".5" r=".6"><stop offset="0" stop-color="#000"/><stop offset=".75" stop-color="#0b0b0b"/><stop offset="1" stop-color="#262018"/></radialGradient>
+        <linearGradient id="g-stick" x1="0" x2="1"><stop offset="0" stop-color="#4a2e1a"/><stop offset=".6" stop-color="#8a5a33"/><stop offset=".61" stop-color="#e9dcc0"/><stop offset="1" stop-color="#f4ecd9"/></linearGradient>
+        <linearGradient id="g-trail" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+        <linearGradient id="g-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b5a34"/><stop offset=".5" stop-color="#6e4325"/><stop offset="1" stop-color="#5a361d"/></linearGradient>
+        <clipPath id="clip-shot-cue"><circle cx="${CUE_X}" cy="${Y}" r="${R}"/></clipPath>
+        <clipPath id="clip-shot-eight"><circle cx="${EIGHT_X}" cy="${Y}" r="${R}"/></clipPath>
+      </defs>
+      ${diamonds}
+      <!-- far end: cushion, rail and the pocket cut into them -->
+      <rect x="444" y="11" width="6" height="42" class="cushion"/>
+      <rect x="450" y="0" width="20" height="64" fill="url(#g-wood)"/>
+      <path d="M444 ${Y - POCKET_R - 5} L452 ${Y - POCKET_R} L452 ${Y + POCKET_R} L444 ${Y + POCKET_R + 5} Z" class="jaw-cut"/>
+      <circle cx="${POCKET_X}" cy="${Y}" r="${POCKET_R + 2}" class="pocket-rim"/>
+      <circle cx="${POCKET_X}" cy="${Y}" r="${POCKET_R}" fill="url(#g-hole)"/>
+      <g class="shot-stick">
+        <!-- long enough that its butt never shows on a wide window, where the felt extends left of the drawing -->
+        <polygon class="stick-shadow" points="-900,${Y + 0.5} ${CUE_X - R - 15},${Y + 2.3} ${CUE_X - R - 15},${Y + 5.7} -900,${Y + 8.5}"/>
+        <polygon points="-900,${Y - 4.5} ${CUE_X - R - 15},${Y - 1.7} ${CUE_X - R - 15},${Y + 1.7} -900,${Y + 4.5}" fill="url(#g-stick)"/>
+        <rect x="${CUE_X - R - 15}" y="${Y - 1.7}" width="5" height="3.4" rx="1.2" fill="#3f6fa3"/>
+      </g>
+      ${ball("shot-cue", CUE_X, "g-cue", `<g class="spot-cue"><circle cx="${CUE_X}" cy="${Y}" r="2" fill="#c0392b" opacity=".6"/></g>`)}
+      ${ball("shot-eight", EIGHT_X, "g-eight", `<g class="spot8"><circle cx="${EIGHT_X}" cy="${Y}" r="6.6" fill="#f7f3ea"/><text x="${EIGHT_X}" y="${Y + 0.4}">8</text></g>`)}
+    </svg>
+    </div>
+    <div class="shot-tools"><div class="seg" id="theme-switch" data-ind="theme" role="radiogroup" aria-label="Theme"><span class="seg-ind"></span>
+      <button class="press" data-theme-choice="auto" role="radio">Auto</button>
+      <button class="press" data-theme-choice="light" role="radio">Light</button>
+      <button class="press" data-theme-choice="dark" role="radio">Dark</button>
+    </div></div>
+  </div>`;
+}
+// A ball's printed spot, seen from above, slides across the face and narrows near the edge as the ball rolls.
+const spotTransform = (angle, r) => {
+  const facing = Math.cos(angle);
+  return {transform:`translateX(${(r * Math.sin(angle)).toFixed(2)}px) scaleX(${Math.max(facing, 0.01).toFixed(3)})`, opacity: facing > 0 ? 1 : 0};
+};
+
+function buildShotFrames(sample){
+  const STEP = 1000/60, frames = [];
+  for(let t = 0; t <= SHOT.LOOP; t += STEP) frames.push({offset:Math.min(t / SHOT.LOOP, 1), ...sample(t)});
+  frames[frames.length - 1].offset = 1;
+  return frames;
+}
+
+function startShot(){
+  const strip = $("#masthead .shot");
+  if(!strip) return;
+  const el = sel => strip.querySelector(sel);
+  const parts = [
+    [el(".shot-stick"), t => { const s = SHOT.stickAt(t); return {transform:`translateX(${s.x.toFixed(2)}px)`, opacity:s.o}; }],
+    [el(".shot-cue"),   t => { const c = SHOT.cueAt(t); return {transform:`translateX(${c.x.toFixed(2)}px)`, opacity:c.o}; }],
+    [el(".spot-cue"),   t => spotTransform(SHOT.cueAt(t).angle + 0.6, SHOT.R * 0.6)],
+    [el(".shot-eight"), t => { const e = SHOT.eightAt(t); return {transform:`translateX(${e.x.toFixed(2)}px) scale(${e.s.toFixed(3)})`, opacity:e.o}; }],
+    [el(".spot8"),      t => spotTransform(SHOT.eightAt(t).angle, SHOT.R * 0.75)],
+    [el(".trail8"),     t => ({opacity:SHOT.eightAt(t).speed})]          // the roll-shadow fades as the 8 slows
+  ];
+  if(reduceMotion.matches){
+    // Still frame: the 8 resting on the lip, cue ball where it stopped.
+    const still = SHOT.DROP_END - 160;
+    parts.forEach(([node, sample]) => Object.assign(node.style, sample(still)));
+    return;
+  }
+  parts.forEach(([node, sample]) => node.animate(buildShotFrames(sample), {duration:SHOT.LOOP, iterations:Infinity}));
+  watchShotStrip(strip);
+}
+
+// Pause the loop while the strip is off-screen or the tab is hidden.
+let shotObserver = null, shotOnScreen = true;
+function updateShotPaused(){
+  const strip = $("#masthead .shot");
+  if(!strip) return;
+  const shouldPlay = shotOnScreen && !document.hidden;
+  strip.getAnimations({subtree:true}).forEach(a => shouldPlay ? a.play() : a.pause());
+}
+function watchShotStrip(strip){
+  shotObserver?.disconnect();
+  shotObserver = new IntersectionObserver(([entry]) => { shotOnScreen = entry.isIntersecting; updateShotPaused(); });
+  shotObserver.observe(strip);
+}
+document.addEventListener("visibilitychange", updateShotPaused);
+
+function pageHome(){
+  const upcoming = LKEYS.flatMap(lk => teamMatches(lk, L[lk].myTeam).filter(m => !m.played && !m.bye).map(m => ({...m, lk})))
+    .sort((a,b) => a.date.localeCompare(b.date));
+  const next = upcoming[0], lk = next.lk, me = L[lk].myTeam, them = opp(next, me);
+  const sMe = standingOf(lk, me), sThem = standingOf(lk, them);
+  const meetings = teamMatches(lk, me).filter(m => m.played && opp(m, me) === them);
+  afterRender(() => {
+    startSeasonRings();
+  });
+
+  const teamCards = LKEYS.map(k => {
+    const t = L[k].myTeam, s = standingOf(k, t);
+    const form = teamMatches(k, t).filter(m => m.played && !m.bye).slice(-5).map(m => resultFor(m, t));
+    const n = teamMatches(k, t).find(m => !m.played);
+    const nextLine = !n ? "Season complete" : n.bye ? `${fmtDate(n.date)} · bye` : `${fmtDate(n.date)} · ${n.home===t?"vs":"@"} ${esc(opp(n,t))}`;
+    return flipCard({key:`team-${k}`, label:t,
+      front:`
+      <div style="display:flex;justify-content:space-between;gap:8px"><b class="ellip">${esc(t)}</b>${nightTag(k)}</div>
+      <div class="big num" style="margin-top:14px">${recordOf(k,t)} <span class="label" style="font-weight:400">${recordUnit(k)}</span></div>
+      <div class="label" style="margin-top:4px">${ordinal(s.rank)} of ${s.of}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:14px;gap:10px">
+        <span class="label ellip">${nextLine}</span>
+        <span class="dots" title="Last 5: ${form.join(" ")}">${form.map(r => `<span class="dot ${r}"></span>`).join("")}</span>
+      </div>`,
+      back:teamBack(k, t)});
+  }).join("");
+
+  const upList = upcoming.slice(0,5).map(m => {
+    const t = L[m.lk].myTeam, d = asDate(m.date);
+    return `<a class="row" href="${teamHref(m.lk, opp(m,t))}">
+      <div class="date"><small>${MON[d.getMonth()]}</small><b>${d.getDate()}</b></div>
+      <div class="grow1"><div class="ellip" style="font-weight:600">${m.home===t?"vs":"@"} ${esc(opp(m,t))}</div><div class="label ellip">${esc(t)} · ${DOW[d.getDay()]} ${L[m.lk].time}</div></div>
+      ${nightTag(m.lk)}
+    </a>`;
+  }).join("");
+
+  return `
+  <div class="banner">
+    <span>Prototype redesign using real Fall 2026 data.</span><a href="#/about">What's new</a>
+  </div>
+  <div class="head"><div class="eyebrow">Fall 2026 · 3 leagues</div><h1>Hi JD</h1></div>
+  <div class="stack">
+    ${flipCard({key:"next", label:`Next match against ${them}`, frontClass:"hero", backClass:"hero", back:nextMatchBack(lk, me, them, meetings), front:`
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="label" style="color:var(--accent);font-weight:600">Next match</span><span class="label">${fmtDate(next.date)} · ${L[lk].time} · ${next.home===me?"Home":"Away"}</span>${nightTag(lk)}</div>
+      <div class="vs">
+        <div><b>${esc(me)}</b><span class="label">${recordOf(lk,me)} · ${ordinal(sMe.rank)}</span></div>
+        <span class="x">vs</span>
+        <div class="r"><b>${esc(them)}</b><span class="label">${recordOf(lk,them)} · ${ordinal(sThem.rank)}</span></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <a class="btn primary press" href="${teamHref(lk,them)}">Scout ${esc(them)}</a>
+        <span class="label">${meetings.length ? "This season: " + meetings.map(m => resultFor(m,me)).join(", ") : "First meeting this season"}</span>
+      </div>`})}
+    ${seasonCard()}
+    <div class="cols-3">${teamCards}</div>
+    <section class="card"><h2>Coming up <a href="#/schedule/mon">Schedule</a></h2>${upList}</section>
+  </div>`;
+}
+
+function standingsTable(lk, highlightTeam){
+  const lg = L[lk];
+  if(lg.format === "points"){
+    const rows = lg.standings.map((r,i) => ({rank:i+1, team:r[0], p:r[1], sw:r[3], sl:r[4], rw:r[5], rl:r[6], pct:r[7]}));
+    return table({rows, highlight:r => r.team === highlightTeam, cols:[
+      {key:"rank", label:"#", cls:"rank", sort:r => -r.rank},
+      {key:"team", label:"Team", l:1, fmt:r => teamCell(lk, r.team)},
+      {key:"p", label:"Pts", title:"Points", fmt:r => `<b>${r.p.toLocaleString()}</b>`},
+      {key:"sw", label:"SW", title:"Sets won"}, {key:"sl", label:"SL", title:"Sets lost"},
+      {key:"rw", label:"RW", title:"Racks won", hide:1}, {key:"rl", label:"RL", title:"Racks lost", hide:1},
+      {key:"pct", label:"Rack %", fmt:(r,i) => barCell(r.pct, i)}
+    ]});
+  }
+  const rows = lg.standings.map((r,i) => ({rank:i+1, team:r[0], w:r[1], l:r[2], b:r[3], rw:r[4], rl:r[5], pct:r[6]}));
+  return table({rows, highlight:r => r.team === highlightTeam, cols:[
+    {key:"rank", label:"#", cls:"rank", sort:r => -r.rank},
+    {key:"team", label:"Team", l:1, fmt:r => teamCell(lk, r.team)},
+    {key:"w", label:"W", fmt:r => `<b>${r.w}</b>`}, {key:"l", label:"L"},
+    {key:"b", label:"B", title:"Byes", hide:1},
+    {key:"rw", label:"RW", title:"Racks won", hide:1}, {key:"rl", label:"RL", title:"Racks lost", hide:1},
+    {key:"pct", label:"Rack %", fmt:(r,i) => barCell(r.pct, i)}
+  ]});
+}
+
+/* ---------- Cards / Table switch (remembered per page) ---------- */
+const VIEW_KEY = "sl-view";
+function savedViews(){
+  try { return JSON.parse(localStorage.getItem(VIEW_KEY) || "{}"); } catch { return {}; }
+}
+const viewOf = page => savedViews()[page] === "table" ? "table" : "cards";
+function viewSwitch(page){
+  const view = viewOf(page);
+  return `<div class="seg" data-ind="view-${page}" data-view-switch="${page}" role="radiogroup" aria-label="View"><span class="seg-ind"></span>${
+    [["cards","Cards"],["table","Table"]].map(([k,label]) => `<button class="press ${k===view?"on":""}" data-view="${k}" role="radio" aria-checked="${k===view}">${label}</button>`).join("")}</div>`;
+}
+function wireViewSwitches(){
+  document.querySelectorAll("main [data-view-switch]").forEach(sw => sw.addEventListener("click", e => {
+    const button = e.target.closest("button[data-view]");
+    if(!button || button.classList.contains("on")) return;
+    localStorage.setItem(VIEW_KEY, JSON.stringify({...savedViews(), [sw.dataset.viewSwitch]:button.dataset.view}));
+    render();                                // same page: no fade; the pill slides
+  }));
+}
+
+const kv = pairs => `<dl class="kv">${pairs.map(([k,v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+const resultChips = (lk, team, count) => teamMatches(lk, team).filter(m => m.played && !m.bye).slice(-count).map(m => {
+  const r = resultFor(m, team), mine = m.home===team ? m.hs : m.as, theirs = m.home===team ? m.as : m.hs;
+  return `<span class="score-chip ${r}" title="${r} · ${fmtDate(m.date)} ${m.home===team?"vs":"@"} ${esc(opp(m,team))}">${mine ?? "—"}–${theirs ?? "—"}</span>`;
+}).join("");
+
+/* ---------- Standings ---------- */
+function standingCard(lk, row, i){
+  const lg = L[lk], team = row[0], isMe = team === lg.myTeam, s = standingOf(lk, team);
+  const isPoints = lg.format === "points";
+  const pct = isPoints ? row[7] : row[6];
+  const form = teamMatches(lk, team).filter(m => m.played && !m.bye).slice(-5).map(m => resultFor(m, team));
+  const next = teamMatches(lk, team).find(m => !m.played);
+  const nextText = !next ? "Season complete" : next.bye ? `${fmtDate(next.date)} · bye` : `${fmtDate(next.date)} · ${next.home===team?"vs":"@"} ${esc(opp(next,team))}`;
+  const top = topPlayers(lk, team, 3);
+  const front = `
+    <div class="card-top"><span class="rank-badge">${i+1}</span><span class="card-title">${esc(team)}</span></div>
+    <div class="big num" style="margin-top:14px">${isPoints ? row[1].toLocaleString() : `${row[1]}–${row[2]}`} <span class="label" style="font-weight:400">${isPoints ? "pts" : ""}</span></div>
+    <div class="label" style="margin-top:6px">${isPoints ? `Sets ${row[3]}–${row[4]} · ` : ""}Rack % ${barCell(pct)}</div>
+    <div class="card-foot"><span class="label">Last 5</span><span class="dots">${form.map(r => `<span class="dot ${r}"></span>`).join("")}</span></div>`;
+  const back = `
+    <div class="back-head"><span class="ellip">${esc(team)}</span></div>
+    <div class="back-label" style="margin-top:0">Last 5</div><div class="score-chips">${resultChips(lk, team, 5)}</div>
+    <div class="back-label">Next</div><div class="label ellip">${nextText}</div>
+    <div class="back-label">Season</div>${kv(isPoints
+      ? [["Sets", `${row[3]}–${row[4]}`], ["Racks", `${row[5]}–${row[6]}`]]
+      : [["Racks", `${row[4]}–${row[5]}`], ["Byes", row[3]]])}
+    ${top.length ? `<div class="back-label">Top players</div>${top.map(miniPlayer).join("")}` : ""}
+    <a class="more" href="${teamHref(lk, team)}">Open team →</a>`;
+  return flipCard({key:`st-${lk}-${i}`, label:team, front, back, frontClass:isMe ? "is-me" : ""});
+}
+
+function pageStandings(lk){
+  lk = L[lk] ? lk : "mon";
+  const lg = L[lk];
+  const body = viewOf("standings") === "cards"
+    ? `<div class="card-grid">${lg.standings.map((r,i) => standingCard(lk, r, i)).join("")}</div>`
+    : `<section class="card"><h2>${lg.name}<span class="label">${lg.standings.length} teams</span></h2>${standingsTable(lk, lg.myTeam)}</section>`;
+  return `
+  <div class="head"><div class="eyebrow">${lg.season} · ${lg.name}</div><h1>Standings</h1></div>
+  <div class="page-tools">${nightSwitcher("standings", lk, {withOthers:true})}<span class="spacer"></span>${viewSwitch("standings")}</div>
+  ${body}
+  <p class="note">${lg.format==="points" ? "Ranked by points. Sets and racks are won–lost." : "Ranked by match record; rack % breaks ties."} ${viewOf("standings")==="cards" ? "Click a card to flip it." : "Tap a column to sort."}</p>`;
+}
+
+/* ---------- Leaders ---------- */
+// One shape for every league, so the card and the table read the same fields.
+function leaderRows(lk){
+  if(lk === "mon") return LEADERS.mon.map((r,i) => ({rank:i+1, name:r[0], p:r[1], team:r[2], hc:r[3], w8:r[4], l8:r[5], w9:r[6], l9:r[7], p8:ratio(r[4],r[5]), p9:ratio(r[6],r[7])}));
+  if(lk === "wed") return LEADERS.wed.map((r,i) => ({rank:i+1, name:r[0], team:r[1], hc:r[2], w:r[3], l:r[4], pct:ratio(r[3],r[4])}));
+  return LEADERS.sun.map((r,i) => ({rank:i+1, name:r[0], team:r[1], hc:r[2], p:r[3], w:r[4], l:r[5], rw:r[6], rl:r[7], pct:ratio(r[6],r[7])}));
+}
+function leaderCard(lk, r){
+  const headline = lk === "mon" ? {big:pct3(r.p8), unit:"8-ball", sub:`${r.w8}–${r.l8}`, bar:r.p8}
+                 : lk === "wed" ? {big:pct3(r.pct), unit:"win %", sub:`${r.w}–${r.l}`, bar:r.pct}
+                 : {big:String(r.p), unit:"pts", sub:`${r.w}–${r.l} · rack %`, bar:r.pct};
+  const line = lk === "mon"
+    ? [["Points", r.p], ["Handicap", r.hc], ["8-ball", `${r.w8}–${r.l8} · ${pct3(r.p8)}`], ["9-ball", r.w9+r.l9 ? `${r.w9}–${r.l9} · ${pct3(r.p9)}` : "—"]]
+    : lk === "wed"
+    ? [["Record", `${r.w}–${r.l}`], ["Win %", pct3(r.pct)], ["Handicap", r.hc]]
+    : [["Points", r.p], ["Record", `${r.w}–${r.l}`], ["Racks", `${r.rw}–${r.rl} · ${pct3(r.pct)}`], ["Level", r.hc]];
+  const front = `
+    <div class="card-top"><span class="rank-badge">${r.rank}</span><span class="card-title">${esc(r.name)}</span></div>
+    <div class="label ellip" style="margin-top:2px">${esc(r.team)}</div>
+    <div class="big num" style="margin-top:14px">${headline.big} <span class="label" style="font-weight:400">${headline.unit}</span></div>
+    <div class="card-foot"><span class="label">${headline.sub}</span>${barCell(headline.bar)}</div>`;
+  const back = `
+    <div class="back-head"><span class="ellip">${esc(r.name)}</span></div>
+    ${kv([["Team", esc(r.team)], ...line])}
+    <div style="display:flex;gap:14px;flex-wrap:wrap"><a class="more" href="${playerHref(r.name)}">Open player →</a><a class="more" href="${teamHref(lk, r.team)}">Open team →</a></div>`;
+  return flipCard({key:`ld-${lk}-${r.rank}`, label:r.name, front, back, frontClass:r.name === ME ? "is-me" : ""});
+}
+function leadersTable(lk){
+  const rows = leaderRows(lk);
+  if(lk === "mon"){
+    return table({rows, highlight:r => r.name === ME, cols:[
+      {key:"rank", label:"#", cls:"rank", sort:r => -r.rank},
+      {key:"name", label:"Player", l:1, fmt:r => `${nameCell(r.name)}<div class="label">${esc(r.team)}</div>`},
+      {key:"hc", label:"HC"}, {key:"p", label:"Pts", hide:1},
+      {key:"w8", label:"8-ball", sort:r => r.p8, fmt:r => `${r.w8}–${r.l8}`},
+      {key:"w9", label:"9-ball", sort:r => r.p9, fmt:r => r.w9+r.l9 ? `${r.w9}–${r.l9}` : `<span class="faint">—</span>`},
+      {key:"p8", label:"8-ball %", fmt:(r,i) => barCell(r.p8, i)}
+    ]});
+  }
+  if(lk === "wed"){
+    return table({rows, sortKey:"pct", highlight:r => r.name === ME, cols:[
+      {key:"rank", label:"#", cls:"rank", sort:r => -r.rank},
+      {key:"name", label:"Player", l:1, fmt:r => `${nameCell(r.name)}<div class="label">${esc(r.team)}</div>`},
+      {key:"hc", label:"HC"}, {key:"w", label:"W"}, {key:"l", label:"L"},
+      {key:"pct", label:"Win %", fmt:(r,i) => barCell(r.pct, i)}
+    ]});
+  }
+  return table({rows, sortKey:"p", highlight:r => r.name === ME, cols:[
+      {key:"rank", label:"#", cls:"rank", sort:r => -r.rank},
+      {key:"name", label:"Player", l:1, fmt:r => `${nameCell(r.name)}<div class="label">${esc(r.team)}</div>`},
+      {key:"hc", label:"Level", hide:1}, {key:"p", label:"Pts", fmt:r => `<b>${r.p}</b>`},
+      {key:"w", label:"W"}, {key:"l", label:"L"},
+      {key:"pct", label:"Rack %", fmt:(r,i) => barCell(r.pct, i)}
+    ]});
+}
+
+function pageLeaders(lk, params){
+  lk = L[lk] ? lk : "mon";
+  const lg = L[lk];
+  const list = params.get("list") || "main";
+  const isEmptyList = lk === "sun" && list !== "main";
+  const isCards = viewOf("leaders") === "cards";
+  const body = isEmptyList
+    ? `<section class="card"><div class="empty">No ${list === "br" ? "break-and-runs" : "3-foul"} are recorded on the league site this season.<br><span class="faint">The list is there, but empty.</span></div></section>`
+    : isCards
+    ? `<div class="card-grid">${leaderRows(lk).map(r => leaderCard(lk, r)).join("")}</div>`
+    : `<section class="card"><h2>${lg.name}<span class="label">Top 10 of ${LEADER_TOTALS[lk]}</span></h2>${leadersTable(lk)}</section>`;
+  const basis = {mon:"In the league's own order (it doesn't say what it ranks by).", wed:"Ranked by win %.", sun:"Ranked by points."}[lk];
+  const sunLists = lk === "sun" ? segmented("sun-lists", [
+    {key:"main", label:"Points", href:"#/leaders/sun"},
+    {key:"br", label:"Break & runs", href:"#/leaders/sun?list=br"},
+    {key:"foul", label:"3-foul", href:"#/leaders/sun?list=foul"}], list) : "";
+  return `
+  <div class="head"><div class="eyebrow">${lg.season} · ${lg.name} · top 10 of ${LEADER_TOTALS[lk]}</div><h1>Leaders</h1></div>
+  <div class="page-tools">${nightSwitcher("leaders", lk)}${sunLists}<span class="spacer"></span>${viewSwitch("leaders")}</div>
+  ${body}
+  <p class="note">${basis}${isCards && !isEmptyList ? " Click a card to flip it." : ""}</p>`;
+}
+
+function rosterBlock(lk, team){
+  const rows = L[lk].rosters[team];
+  if(!rows) return `<div class="empty">This team's roster isn't in the prototype snapshot.</div>`;
+  const name = {key:"name", label:"Player", l:1, fmt:r => nameCell(r.name)};
+  const isMe = r => r.name === ME;
+  if(lk === "mon"){
+    const splits = [["all","All"],["8","8-ball"],["9","9-ball"],["S8","Scotch 8"],["S9","Scotch 9"]];
+    const players = rows.map(r => {
+      const g = {"8":[r[3],r[4]], "9":[r[5],r[6]], "S8":[r[7],r[8]], "S9":[r[9],r[10]]};
+      g.all = Object.values(g).reduce((sum,[w,l]) => [sum[0]+w, sum[1]+l], [0,0]);
+      return {name:r[0], hc8:r[1], hc9:r[2], g};
+    });
+    const id = "r" + Math.random().toString(36).slice(2,7);
+    const show = split => {
+      const data = players.map(p => ({name:p.name, hc8:p.hc8, hc9:p.hc9, w:p.g[split][0], l:p.g[split][1], pct:ratio(...p.g[split])}));
+      document.getElementById(id+"-t").innerHTML = table({rows:data, sortKey:"pct", highlight:isMe, cols:[
+        name, {key:"hc8", label:"HC8", title:"8-ball handicap"}, {key:"hc9", label:"HC9", title:"9-ball handicap", hide:1},
+        {key:"w", label:"W"}, {key:"l", label:"L"},
+        {key:"pct", label:"Win %", fmt:(r,i) => r.w+r.l ? barCell(r.pct, i) : `<span class="faint">—</span>`}]});
+      runPending();
+      const tabs = document.querySelector(`#${id} .tabs`);
+      tabs.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === split));
+      placeIndicator(tabs, id);
+    };
+    afterRender(() => {
+      document.querySelectorAll(`#${id} .tabs button`).forEach(b => b.onclick = () => show(b.dataset.k));
+      show("all");
+    });
+    return `<div id="${id}"><div class="tabs" role="tablist"><span class="tab-ind"></span>${splits.map(([k,l]) => `<button class="press" role="tab" data-k="${k}">${l}</button>`).join("")}</div><div id="${id}-t"></div></div>`;
+  }
+  if(lk === "wed"){
+    const data = rows.map(r => ({name:r[0], hc:r[1], w:r[2], l:r[3], pct:ratio(r[2],r[3])}));
+    return table({rows:data, sortKey:"pct", highlight:isMe, cols:[name, {key:"hc", label:"HC"}, {key:"w", label:"W"}, {key:"l", label:"L"},
+      {key:"pct", label:"Win %", fmt:(r,i) => r.w+r.l ? barCell(r.pct, i) : `<span class="faint">—</span>`}]});
+  }
+  const data = rows.map(r => ({name:r[0], hc:r[1], p:r[2], w:r[3], l:r[4], rw:r[5], rl:r[6], pct:ratio(r[5],r[6])}));
+  return table({rows:data, sortKey:"p", highlight:isMe, cols:[name, {key:"hc", label:"Level"}, {key:"p", label:"Pts", fmt:r => `<b>${r.p}</b>`},
+    {key:"w", label:"W"}, {key:"l", label:"L"}, {key:"pct", label:"Rack %", fmt:(r,i) => r.rw+r.rl ? barCell(r.pct, i) : `<span class="faint">—</span>`}]});
+}
+
+function pageTeam(lk, team){
+  const lg = L[lk], s = lg && standingOf(lk, team);
+  if(!s) return pageNotFound();
+  const matches = teamMatches(lk, team);
+  const form = matches.filter(m => m.played && !m.bye).map(m => resultFor(m, team));
+  const stats = lg.format === "points"
+    ? [["Points", s.row[1].toLocaleString(), `${ordinal(s.rank)} of ${s.of}`], ["Sets", `${s.row[3]}–${s.row[4]}`, pctWhole(ratio(s.row[3],s.row[4]))+" won"], ["Racks", `${s.row[5]}–${s.row[6]}`, pct3(s.row[7])]]
+    : [["Record", `${s.row[1]}–${s.row[2]}`, `${ordinal(s.rank)} of ${s.of}`], ["Racks", `${s.row[4]}–${s.row[5]}`, pct3(s.row[6])], ["Byes", s.row[3], " "]];
+  const line = m => {
+    if(m.bye) return `<div class="row"><span class="label num" style="width:84px">${fmtDate(m.date)}</span><span class="grow1 faint">Bye</span></div>`;
+    const r = resultFor(m, team), mine = m.home===team ? m.hs : m.as, theirs = m.home===team ? m.as : m.hs;
+    const score = !m.played ? "" : mine == null ? "—" : `${mine}–${theirs}`;
+    return `<div class="row"><span class="label num" style="width:84px">${fmtDate(m.date)}</span>
+      <span class="grow1 ellip">${m.home===team?"vs":"@"} ${teamCell(lk, opp(m,team))}</span>
+      <span class="num" style="font-weight:600">${score}</span>${r ? `<span class="res ${r}">${r}</span>` : ""}</div>`;
+  };
+  const upcoming = matches.filter(m => !m.played), results = matches.filter(m => m.played).reverse();
+  return `
+  <div class="head"><div class="eyebrow">${lg.name} · ${lg.night}s ${lg.time}</div><h1>${esc(team)}</h1>
+    <div class="dots" style="margin-top:12px" title="Results, oldest to newest">${form.map(r => `<span class="dot ${r}"></span>`).join("")}</div></div>
+  <div class="stack">
+    <div class="stats">${stats.map(([k,v,sub]) => `<div class="stat"><div class="label">${k}</div><div class="v num">${v}</div><div class="label">${sub}</div></div>`).join("")}</div>
+    <div class="cols-team">
+      <section class="card"><h2>Roster</h2>${rosterBlock(lk, team)}</section>
+      <section class="card"><h2>Matches <a href="#/schedule/${lk}?team=${enc(team)}">Schedule</a></h2>
+        ${upcoming.length ? `<div class="label" style="margin-bottom:4px">Upcoming</div>${upcoming.map(line).join("")}<div style="height:14px"></div>` : ""}
+        <div class="label" style="margin-bottom:4px">Results</div>${results.map(line).join("")}
+      </section>
+    </div>
+    <section class="card"><h2>${lg.night} standings <a href="#/standings/${lk}">Open</a></h2>${standingsTable(lk, team)}</section>
+  </div>`;
+}
+
+function pageSchedule(lk, params){
+  lk = L[lk] ? lk : "mon";
+  const lg = L[lk];
+  const focus = params.has("team") ? params.get("team") : lg.myTeam;
+  const show = params.get("show") || "upcoming";
+  const href = o => `#/schedule/${lk}?${new URLSearchParams({team:focus, show, ...o})}`;
+  let weeks = SCHED[lk];
+  if(show === "upcoming") weeks = weeks.filter(w => w.date >= TODAY);
+  if(show === "results") weeks = weeks.filter(w => w.date < TODAY).reverse();
+  // Red only for your own team; any other team you filter to is just bold.
+  const teamTone = team => team === lg.myTeam ? "me" : team === focus ? "focus" : "";
+  const matchHtml = m => {
+    if(m.bye){
+      const t = isBye(m.home) ? m.away : m.home;
+      return `<div class="match bye"><span class="h ellip ${teamTone(t)}">${esc(t)}</span><span class="sc" style="font-weight:400">bye</span><span></span></div>`;
+    }
+    const decided = m.played && m.hs != null && m.hs !== m.as;
+    const homeWon = decided && m.hs > m.as;
+    const score = !m.played ? `<span class="faint" style="font-weight:400">${esc(m.note || "vs")}</span>`
+      : m.hs == null ? `${m.hr}–${m.ar}<small>racks</small>`
+      : `${m.hs}–${m.as}${m.hr != null ? `<small>${m.hr}–${m.ar} racks</small>` : ""}`;
+    return `<div class="match">
+      <a class="h ellip ${decided && !homeWon ? "lose":""} ${teamTone(m.home)}" href="${teamHref(lk,m.home)}">${esc(m.home)}</a>
+      <span class="sc">${score}</span>
+      <a class="ellip ${decided && homeWon ? "lose":""} ${teamTone(m.away)}" href="${teamHref(lk,m.away)}">${esc(m.away)}</a></div>`;
+  };
+  const weekLabel = w => `Week ${SCHED[lk].indexOf(w)+1}`;
+  const listView = () => weeks.map(w => {
+    const ms = focus ? w.matches.filter(m => m.home === focus || m.away === focus) : w.matches.slice().sort((a,b) => a.bye - b.bye);
+    if(!ms.length) return "";
+    return `<section class="card"><h2>${fmtDate(w.date)}<span class="label">${weekLabel(w)}</span></h2>${ms.map(matchHtml).join("")}</section>`;
+  }).join("");
+
+  // Card view: the front features one match (the chosen team's, else the first real one); the back holds the rest of the week.
+  const featuredMatch = w => focus
+    ? w.matches.find(m => m.home === focus || m.away === focus)
+    : w.matches.find(m => !m.bye) || w.matches[0];
+  const bigMatch = m => {
+    if(m.bye) return `<div class="big-match"><span class="t">${esc(isBye(m.home) ? m.away : m.home)}</span><span class="sc" style="font-size:15px;font-weight:500;color:var(--muted)">bye</span><span></span></div>`;
+    const decided = m.played && m.hs != null && m.hs !== m.as;
+    const score = !m.played ? `<span style="font-size:15px;font-weight:500;color:var(--muted)">vs</span><small>${esc(m.note || lg.time)}</small>`
+      : m.hs == null ? `${m.hr}–${m.ar}<small>racks</small>`
+      : `${m.hs}–${m.as}${m.hr != null ? `<small>${m.hr}–${m.ar} racks</small>` : ""}`;
+    const side = (team, isWinner, extra) => `<a class="t ${extra} ${teamTone(team)}" href="${teamHref(lk,team)}" style="${decided && !isWinner && team !== lg.myTeam ? "color:var(--muted)" : ""}">${esc(team)}</a>`;
+    return `<div class="big-match">${side(m.home, m.hs > m.as, "")}<span class="sc">${score}</span>${side(m.away, m.as > m.hs, "r")}</div>`;
+  };
+  const weekCard = w => {
+    const featured = featuredMatch(w);
+    if(!featured) return "";
+    const rest = w.matches.filter(m => m !== featured).sort((a,b) => a.bye - b.bye);
+    const result = focus ? resultFor(featured, focus) : null;
+    const front = `
+      <div class="card-top"><span class="card-title">${fmtDate(w.date)}</span><span class="label" style="margin-left:auto">${weekLabel(w)}</span></div>
+      ${bigMatch(featured)}
+      <div class="card-foot"><span class="label">${rest.length} more ${rest.length === 1 ? "match" : "matches"} this week</span>${result ? `<span class="res ${result}">${result}</span>` : ""}</div>`;
+    const back = `<div class="back-head">${fmtDate(w.date)} · ${weekLabel(w)}</div>${rest.length ? rest.map(matchHtml).join("") : `<div class="label">No other matches this week.</div>`}`;
+    // Tint only stands out when it's one card among others: skip it when every week is yours anyway.
+    const isMyWeek = focus !== lg.myTeam && (featured.home === lg.myTeam || featured.away === lg.myTeam);
+    return flipCard({key:`wk-${lk}-${w.date}`, label:`${fmtDate(w.date)}, ${weekLabel(w)}`, front, back, frontClass:isMyWeek ? "is-me" : ""});
+  };
+  const isCards = viewOf("schedule") === "cards";
+  const body = isCards
+    ? `<div class="card-grid" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">${weeks.map(weekCard).join("")}</div>`
+    : `<div class="stack">${listView()}</div>`;
+  const hasWeeks = weeks.some(w => featuredMatch(w));
+
+  const teams = lg.standings.map(r => r[0]).sort((a,b) => a.localeCompare(b));
+  afterRender(() => {
+    $("#sched-team").onchange = e => location.hash = `#/schedule/${lk}?${new URLSearchParams({team:e.target.value, show})}`;
+  });
+  return `
+  <div class="head"><div class="eyebrow">${lg.season} · ${lg.name} · ${lg.night}s ${lg.time}</div><h1>Schedule</h1></div>
+  <div class="page-tools">
+    ${nightSwitcher("schedule", lk)}
+    <select id="sched-team" style="width:auto;max-width:100%" aria-label="Team"><option value="">All teams</option>${teams.map(t => `<option ${t===focus?"selected":""} value="${esc(t)}">${esc(t)}${t===lg.myTeam?" (mine)":""}</option>`).join("")}</select>
+    ${segmented("sched-show-"+lk, [["upcoming","Upcoming"],["results","Results"],["all","All"]].map(([k,l]) => ({key:k, label:l, href:href({show:k})})), show)}
+    <span class="spacer"></span>${viewSwitch("schedule")}
+  </div>
+  ${hasWeeks ? body : `<div class="card empty">Nothing here for this filter.</div>`}
+  ${hasWeeks && isCards ? `<p class="note">Click a week to flip it and see the rest of that night's matches.</p>` : ""}`;
+}
+
+function playerSeasons(name){
+  const out = [];
+  for(const lk of LKEYS) for(const [team, rows] of Object.entries(L[lk].rosters)){
+    const r = rows.find(x => x[0] === name);
+    if(r) out.push({lk, team, ...rosterRecord(lk, r)});
+  }
+  return out;
+}
+
+function pagePlayer(name){
+  const seasons = playerSeasons(name);
+  const leaderIn = LKEYS.filter(lk => LEADERS[lk].some(r => r[0] === name));
+  if(!seasons.length && !leaderIn.length) return pageNotFound();
+  const isMe = name === ME;
+  const seasonStats = seasons.length
+    ? seasons.map(s => `<a class="stat press" href="${teamHref(s.lk,s.team)}"><div class="label ellip">${L[s.lk].night} · ${esc(s.team)}</div><div class="v num">${pctWhole(ratio(s.w,s.l))}</div><div class="label num">${s.w}–${s.l} · HC ${esc(s.hc)}</div></a>`).join("")
+    : leaderIn.map(lk => { const i = LEADERS[lk].findIndex(r => r[0] === name); return `<a class="stat press" href="#/leaders/${lk}"><div class="label">${L[lk].night} leaders</div><div class="v num">#${i+1}</div><div class="label">of ${LEADER_TOTALS[lk]}</div></a>`; }).join("");
+
+  let career = "";
+  if(isMe){
+    const h = DATA.me.history;
+    const w = h.reduce((a,r) => a + r[2], 0), l = h.reduce((a,r) => a + r[3], 0);
+    const best = h.filter(r => r[2]+r[3] >= 10).sort((a,b) => ratio(b[2],b[3]) - ratio(a[2],a[3]))[0];
+    const log = DATA.me.sundayLog.map(r => ({date:r[0], wl:r[1], p:r[2], score:r[3], opp:r[4], ohc:r[5], team:r[6]}));
+    afterRender(() => {
+      const input = $("#log-q");
+      const draw = () => {
+        const q = input.value.trim().toLowerCase();
+        const rows = log.filter(r => !q || (r.opp + " " + r.team).toLowerCase().includes(q));
+        $("#log").innerHTML = rows.length ? table({rows, cols:[
+          {key:"date", label:"Date", l:1},
+          {key:"wl", label:"", nosort:1, fmt:r => `<span class="res ${r.wl}">${r.wl}</span>`},
+          {key:"opp", label:"Opponent", l:1, fmt:r => `${esc(r.opp)} <span class="faint">${esc(r.ohc)}</span><div class="label">${esc(r.team)}</div>`},
+          {key:"score", label:"Racks", nosort:1}, {key:"p", label:"Pts", fmt:r => `<b>${r.p}</b>`}]})
+          : `<div class="empty">No matches for “${esc(q)}”</div>`;
+        runPending();
+      };
+      input.oninput = draw;
+      draw();
+    });
+    career = `
+    <div class="stats">
+      <div class="stat"><div class="label">Career</div><div class="v num">${w}–${l}</div><div class="label">${h.length} seasons</div></div>
+      <div class="stat"><div class="label">Career win %</div><div class="v num">${pctWhole(ratio(w,l))}</div><div class="label">since 2016</div></div>
+      <div class="stat"><div class="label">Best season</div><div class="v num">${pctWhole(ratio(best[2],best[3]))}</div><div class="label ellip">${esc(best[0])}</div></div>
+    </div>
+    <div class="cols-2" style="align-items:start">
+      <section class="card"><h2>Sunday matches<span class="label">The Strokes</span></h2>
+        <input class="input" id="log-q" placeholder="Filter by opponent or team" style="margin-bottom:8px"><div id="log"></div></section>
+      <section class="card"><h2>Every season</h2>
+        <div class="tbl"><table><tbody>${h.map((r,i) => `<tr><td class="l" style="white-space:normal">${esc(r[0])}${r[4] ? `<div class="label">Champions: ${esc(r[4])}</div>` : ""}</td><td>${r[2]}–${r[3]}</td><td>${barCell(ratio(r[2],r[3]), i)}</td></tr>`).join("")}</tbody></table></div>
+      </section>
+    </div>`;
+    afterRender(() => document.querySelectorAll("main .cols-2 .card:last-child .tbl").forEach(growBars));
+  }
+  return `
+  <div class="head"><div class="eyebrow">${isMe ? "My stats" : "Player"}</div><h1>${esc(name)}</h1></div>
+  <div class="stack">
+    <div class="stats">${seasonStats}</div>
+    ${isMe ? career : `<div><a class="btn press" href="#/scout?p2=${enc(name)}">Compare with me</a></div>`}
+  </div>`;
+}
+
+function pageScout(params){
+  const p2 = params.get("p2") || "";
+  const lkOf = name => LKEYS.find(lk => Object.values(L[lk].rosters).some(rows => rows.some(r => r[0] === name)));
+  const lk = L[params.get("l")] ? params.get("l") : (p2 && lkOf(p2)) || "mon";
+  const lg = L[lk], teams = lg.standings.map(r => r[0]);
+  const next = teamMatches(lk, lg.myTeam).find(m => !m.played && !m.bye);
+  const t1 = params.get("t1") || lg.myTeam;
+  const t2 = params.get("t2") || (p2 && Object.keys(lg.rosters).find(t => lg.rosters[t].some(r => r[0] === p2))) || (next ? opp(next, lg.myTeam) : teams[0]);
+  const go = o => `#/scout?${new URLSearchParams({l:lk, t1, t2, ...o})}`;
+  afterRender(() => {
+    $("#sc-t1").onchange = e => location.hash = go({t1:e.target.value});
+    $("#sc-t2").onchange = e => location.hash = go({t2:e.target.value});
+  });
+  const s1 = standingOf(lk,t1), s2 = standingOf(lk,t2);
+  const teamStats = s => lg.format === "points"
+    ? [["Points", s.row[1].toLocaleString()], ["Sets", `${s.row[3]}–${s.row[4]}`], ["Rack %", pct3(s.row[7])], ["Place", ordinal(s.rank)]]
+    : [["Record", `${s.row[1]}–${s.row[2]}`], ["Racks", `${s.row[4]}–${s.row[5]}`], ["Rack %", pct3(s.row[6])], ["Place", ordinal(s.rank)]];
+  const side = (t, s) => `<section class="card"><h2>${teamCell(lk,t)}${t===lg.myTeam?'<span class="label" style="color:var(--accent)">You</span>':""}</h2>
+    <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">${teamStats(s).map(([k,v]) => `<div class="stat"><div class="label">${k}</div><div class="v num">${v}</div></div>`).join("")}</div></section>`;
+  const h2h = teamMatches(lk,t1).filter(m => m.played && opp(m,t1) === t2);
+  const roster = t => (lg.rosters[t] || []).map(r => r[0]);
+  const record = (t, n) => playerSeasons(n).find(s => s.lk === lk && s.team === t);
+  const playerCard = t => {
+    const names = roster(t);
+    if(!names.length) return `<section class="card"><h2>${esc(t)}</h2><div class="empty">Roster not in the snapshot.</div></section>`;
+    const rows = names.map(n => ({name:n, ...record(t,n)})).map(r => ({...r, pct:ratio(r.w,r.l)}));
+    return `<section class="card"><h2>${esc(t)} players</h2>${table({rows, sortKey:"pct", highlight:r => r.name === ME || r.name === p2, cols:[
+      {key:"name", label:"Player", l:1, fmt:r => nameCell(r.name)}, {key:"hc", label:"HC"}, {key:"w", label:"W–L", fmt:r => `${r.w}–${r.l}`, sort:r => r.w},
+      {key:"pct", label:"Win %", fmt:(r,i) => r.w+r.l ? barCell(r.pct, i) : `<span class="faint">—</span>`}]})}</section>`;
+  };
+  return `
+  <div class="head"><div class="eyebrow">${lg.name}</div><h1>Scouting</h1><p>Two teams side by side, with every player's real season record.</p></div>
+  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px">
+    ${segmented("scout-night", LKEYS.map(k => ({key:k, label:L[k].night, href:`#/scout?l=${k}`})), lk)}
+    <label class="f" style="min-width:180px;flex:1">Team 1<select id="sc-t1">${teams.map(t => `<option ${t===t1?"selected":""}>${esc(t)}</option>`).join("")}</select></label>
+    <label class="f" style="min-width:180px;flex:1">Team 2<select id="sc-t2">${teams.map(t => `<option ${t===t2?"selected":""}>${esc(t)}</option>`).join("")}</select></label>
+  </div>
+  <div class="stack">
+    <div class="cols-2">${side(t1,s1)}${side(t2,s2)}</div>
+    <section class="card"><h2>Head to head this season</h2>${h2h.length
+      ? h2h.map(m => { const r = resultFor(m,t1); return `<div class="row"><span class="label" style="width:84px">${fmtDate(m.date)}</span><span class="grow1">${esc(m.home)} <b class="num">${m.hs}–${m.as}</b> ${esc(m.away)}</span><span class="res ${r}">${r}</span></div>`; }).join("")
+      : `<p class="muted" style="margin:0">They haven't played yet this season.</p>`}</section>
+    <div class="cols-2" style="align-items:start">${playerCard(t1)}${playerCard(t2)}</div>
+  </div>`;
+}
+
+function pageAbout(){
+  const items = [
+    ["A table across the top","The Society Billiards bar is a piece of table: the cue slides in, strikes, and the 8 rolls up to the corner pocket, hangs on the lip and drops. The ball speeds come from simple physics, and the shot keeps playing as you move between pages."],
+    ["Your next match up front","Home opens with who you play next, where both teams stand, and one click to scout them. My season shows a ring per night that draws each time you open Home."],
+    ["Cards that flip","Click a card on Home, Standings, Leaders or Schedule and it turns over to show more: last 5 scores, next game, top players, a player's full stat line, or the rest of that week's matches. Esc or ↺ turns it back."],
+    ["Cards or Table","Standings, Leaders and Schedule each have a Cards / Table switch, and the page remembers which you prefer."],
+    ["Leaders, with the ranking stated","The full leaderboards are one click away, and each says what it ranks by: points on Sunday, win % on Wednesday. Monday's order isn't explained on the site, so it's kept as-is and labelled."],
+    ["Schedules you can filter","The site shows every match of every week. Here it starts on your team and splits Upcoming, Results and All. Bye-vs-Bye rows and the Dec 28 filler are hidden, and future games show 'vs' instead of 0–0."],
+    ["Readable Monday rosters","16 side-by-side columns become tabs: All, 8-ball, 9-ball, Scotch 8, Scotch 9."],
+    ["Colour with one meaning each","Red marks you (your team, your name, your card). Wins are green and losses red. Each night has its own colour: Monday blue, Wednesday teal, Sunday amber."],
+    ["Light and dark","Auto follows the computer's setting, or pick Light or Dark in the top bar."],
+    ["Quiet motion","Pages fade, pills slide, bars grow once, cards give a little when pressed. Sorting and typing stay instant, and motion is reduced when the device asks for it."]
+  ];
+  return `
+  <div class="head"><div class="eyebrow">About this prototype</div><h1>What's new</h1>
+    <p>A clickable concept for the Society Leagues site by JD Jariwala: one HTML file, no server, using real Fall 2026 data from Nov 29. It's not the official league site. It's designed for desktop first; the phone layout comes next.</p></div>
+  <div class="cols-2" style="align-items:start">
+    <section class="card"><h2>Improvements</h2>${items.map(([t,d]) => `<div class="row" style="display:block"><div style="font-weight:600">${t}</div><div class="muted" style="font-size:14px">${d}</div></div>`).join("")}</section>
+    <section class="card"><h2>Real vs. missing</h2>
+      <div class="row" style="display:block"><div style="font-weight:600">From the live site</div><div class="muted" style="font-size:14px">Standings, schedules and scores for Monday, Wednesday and Sunday; four team rosters; the top 10 of each leaderboard; JD's season history and Sunday match log.</div></div>
+      <div class="row" style="display:block"><div style="font-weight:600">Left out</div><div class="muted" style="font-size:14px">Other teams' rosters, player-vs-player history, logins, score entry, and the Tuesday, Thursday and Friday leagues.</div></div>
+    </section>
+  </div>`;
+}
+
+const pageNotFound = () => `<div class="card empty" style="margin-top:32px">That page isn't in this prototype. <a href="#/home" class="link">Go home</a></div>`;
+
+/* =====================================================================
+   ROUTER
+   ===================================================================== */
+function runPending(){
+  const fns = pending; pending = [];
+  fns.forEach(fn => fn());
+}
+
+function render(){
+  const raw = location.hash.replace(/^#\/?/, "") || "home";
+  const [path, query = ""] = raw.split("?");
+  const params = new URLSearchParams(query);
+  const seg = path.split("/");
+  const rest = decodeURIComponent(seg.slice(2).join("/"));
+  renderShell(path);
+  const pages = {
+    home: () => pageHome(),
+    standings: () => pageStandings(seg[1]),
+    leaders: () => pageLeaders(seg[1], params),
+    schedule: () => pageSchedule(seg[1], params),
+    team: () => pageTeam(seg[1], rest),
+    player: () => pagePlayer(decodeURIComponent(seg.slice(1).join("/"))),
+    scout: () => pageScout(params),
+    about: () => pageAbout()
+  };
+  $("#main").innerHTML = (pages[seg[0]] || pageNotFound)();
+  runPending();
+  wireFlips();
+  wireViewSwitches();
+  document.querySelectorAll("main .seg").forEach(s => placeIndicator(s, s.dataset.ind));
+  const heading = $("main h1");
+  document.title = (seg[0] === "home" || !heading ? "" : heading.textContent + " · ") + "Society Leagues";
+  return seg[0];
+}
+
+// Fade between different kinds of page; switching nights on the same page
+// skips the fade so the sliding pill is the only thing that moves.
+let lastPage = null;
+function navigate(){
+  const nextPage = (location.hash.replace(/^#\/?/, "") || "home").split(/[/?]/)[0];
+  const changingPage = lastPage !== null && nextPage !== lastPage;
+  const swap = () => { lastPage = render(); window.scrollTo(0,0); };
+  if(changingPage && document.startViewTransition){
+    // A skipped transition (hidden tab, reduced motion) still runs swap; it just doesn't fade.
+    document.startViewTransition(swap).ready.catch(() => {});
+  } else swap();
+}
+window.addEventListener("hashchange", navigate);
+navigate();
+
+// Theme switch: lives outside <main>, so it's wired once rather than on every render.
+function syncThemeSwitch(){
+  const host = $("#theme-switch"), choice = themeChoice();
+  host.querySelectorAll("button").forEach(b => {
+    const isChosen = b.dataset.themeChoice === choice;
+    b.classList.toggle("on", isChosen);
+    b.setAttribute("aria-checked", isChosen);
+  });
+  placeIndicator(host, "theme");
+}
+// The cue strip lives outside <main>: built once, so the shot keeps looping across page changes.
+$("#masthead").innerHTML = shotStrip();
+startShot();
+
+$("#theme-switch").addEventListener("click", e => {
+  const button = e.target.closest("button[data-theme-choice]");
+  if(!button) return;
+  localStorage.setItem(THEME_KEY, button.dataset.themeChoice);
+  applyTheme();
+  syncThemeSwitch();
+});
+syncThemeSwitch();
+</script>
+</body>
+</html>
