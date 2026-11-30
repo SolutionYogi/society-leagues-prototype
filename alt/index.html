@@ -1,0 +1,1123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">   <!-- shared by link only; contains members' league stats -->
+<title>Society Billiards Leagues</title>
+<!-- Alternate prototype. Built from alt.template.html: the league data is spliced in from index-v2.html (see the @@DATA@@ line). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<script>
+// Set the theme before first paint. Own key, so it doesn't change the first prototype's setting on the same site.
+(function(){
+  var m = localStorage.getItem("sl-alt-theme") || "auto";
+  var dark = m === "dark" || (m === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+})();
+</script>
+<style>
+:root{
+  --ease:cubic-bezier(.22,1,.36,1);
+  --font:"IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --bg:#fafafa; --side:#fafafa; --card:#fff; --raised:#f4f4f5;
+  --text:#171717; --text2:#525252; --muted:#737373;
+  --line:rgba(23,23,23,.08); --line2:rgba(23,23,23,.14);
+  --accent:#2f6fb3; --accent-ink:#245a93; --on-accent:#fff;
+  --pos:#16a34a; --neg:#dc2626;
+  --shadow:0 1px 2px rgba(0,0,0,.05);
+  color-scheme:light;
+}
+[data-theme=dark]{
+  --bg:#141415; --side:#0f0f10; --card:#19191b; --raised:#232325;
+  --text:#ededed; --text2:#a1a1a6; --muted:#85858b;
+  --line:rgba(237,237,237,.08); --line2:rgba(237,237,237,.14);
+  --accent:#6aa6e8; --accent-ink:#8bbaf0; --on-accent:#0f1520;
+  --pos:#4cc38a; --neg:#e5484d;
+  --shadow:none;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 14px/20px var(--font);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.meta{font:400 12px/16px var(--mono);color:var(--muted)}
+.ellip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strong{font-weight:500}
+
+/* Shell */
+.app{display:grid;grid-template-columns:256px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:24px;padding:20px 12px;background:var(--side);border-right:1px solid var(--line)}
+.brand{display:flex;flex-direction:column;padding:4px 12px}
+.brand-name{font-size:16px;line-height:20px;font-weight:500}
+.brand-sub{font:400 12px/16px var(--mono);color:var(--muted)}
+.nav,.nav-group{display:flex;flex-direction:column;gap:2px}
+.nav-label{padding:0 12px 8px;font-size:12px;line-height:16px;color:var(--muted)}
+.nav a,.nav-group a,.theme{display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:8px;color:var(--text2);transition:background-color 150ms var(--ease),color 150ms var(--ease)}
+.nav a:hover,.nav-group a:hover,.theme:hover{background:var(--raised);color:var(--text)}
+.nav a[aria-current],.nav-group a[aria-current]{background:var(--raised);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.nav-group a .meta{margin-left:auto}
+.theme{margin-top:auto;border:0;background:none;cursor:pointer;text-align:left}
+.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.nav .i,.theme .i{color:var(--muted)}
+.nav a[aria-current] .i{color:var(--text2)}
+/* Signature: a square of blue chalk marks you, and nothing else. */
+.chalk{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--accent);flex:none}
+.tlink .chalk,.pname .chalk{margin-right:8px;vertical-align:1px}
+.tlink{transition:color 150ms var(--ease)}
+.tlink:hover{color:var(--accent-ink)}
+
+main{padding:32px;width:100%;max-width:1240px}
+.enter{animation:rise 360ms var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.enter{animation:none}}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+h1{margin:0;font-size:32px;line-height:1.15;font-weight:500;letter-spacing:-.01em}
+.sub{margin:4px 0 0;color:var(--text2)}
+.tabs{display:inline-flex;gap:4px;padding:4px;border-radius:10px;background:var(--raised);border:1px solid var(--line)}
+.tabs a{height:28px;padding:0 12px;display:flex;align-items:center;border-radius:6px;color:var(--text2);transition:background-color 150ms var(--ease),color 150ms var(--ease)}
+.tabs a:hover{color:var(--text)}
+.tabs a[aria-current]{background:var(--card);color:var(--text);box-shadow:var(--shadow),inset 0 0 0 1px var(--line)}
+.stack{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 12px;font-size:14px;line-height:20px;font-weight:500;display:flex;gap:8px;align-items:baseline}
+.card.flush{padding:0}
+.note{margin:12px 0 0;color:var(--muted);font-size:13px}
+.foot{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.foot a{color:var(--accent-ink)}
+.empty{color:var(--muted)}
+
+/* Buttons */
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{height:40px;padding:0 16px;display:inline-flex;align-items:center;gap:8px;border-radius:8px;border:1px solid var(--line2);background:var(--card);color:var(--text);font-weight:500;transition:background-color 150ms var(--ease),transform 120ms var(--ease)}
+.btn:hover{background:var(--raised)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);border-color:transparent;color:var(--on-accent)}
+.btn.primary:hover{background:var(--accent-ink)}
+
+/* Tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{padding:12px 16px;text-align:left;font-size:12px;line-height:16px;font-weight:400;color:var(--muted);border-bottom:1px solid var(--line);white-space:nowrap}
+td{height:40px;padding:0 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+th.num,td.num{text-align:right}
+td.rank{width:40px;color:var(--muted)}
+tr.mine td{background:var(--raised)}
+.bar{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.bar-track{width:80px;height:4px;border-radius:2px;background:var(--line2);overflow:hidden}
+.bar-fill{display:block;height:100%;background:var(--text2)}
+tr.mine .bar-fill{background:var(--accent)}
+
+/* Home */
+.next{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center;padding:24px}
+.label{font-size:13px;color:var(--text2)}
+.label.accent{color:var(--accent-ink)}
+.card .next-title{display:block;margin:8px 0 4px;font-size:28px;line-height:1.2;font-weight:500;letter-spacing:-.01em}
+.card .next-title .vs{margin:0 8px;font-size:20px;font-weight:400;color:var(--muted)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin:20px 0 24px}
+.facts dt{font-size:12px;line-height:16px;color:var(--muted)}
+.facts dd{margin:2px 0 0;font:400 14px/20px var(--mono)}
+.next-table svg{display:block;width:100%;height:auto;filter:drop-shadow(0 8px 16px rgba(0,0,0,.14))}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.stat{display:flex;flex-direction:column;gap:4px;transition:border-color 150ms var(--ease)}
+.stat:hover{border-color:var(--line2)}
+.figure{margin-top:8px;font-size:28px;line-height:32px;font-weight:500}
+.figure small{font-size:13px;color:var(--muted);font-weight:400}
+.split{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+.chart{overflow-x:auto}
+.chart svg{display:block;width:100%;min-width:600px;height:auto}
+.chart .bar-past{fill:var(--text2);opacity:.32}
+.chart .bar-now{fill:var(--accent)}
+.chart .tick{font:400 11px var(--mono);fill:var(--muted)}
+.chart .glabel{font:500 12px var(--font);fill:var(--text2)}
+.chart .val{font:500 11px var(--mono);fill:var(--accent-ink)}
+.chart .grid{stroke:var(--line2)}
+.chart .half{stroke:var(--muted);stroke-dasharray:3 4;opacity:.7}
+.caption{margin:12px 0 0;font-size:13px;color:var(--muted)}
+.caption .chalk{margin-right:4px}
+.up{display:flex;gap:12px;align-items:center;padding:8px;margin:0 -8px;border-radius:8px;transition:background-color 150ms var(--ease)}
+.up:hover{background:var(--raised)}
+.date{width:40px;flex:none;text-align:center;font:400 18px/20px var(--mono)}
+.date small{display:block;font-size:11px;line-height:14px;color:var(--muted)}
+.grow{min-width:0;display:flex;flex-direction:column}
+
+/* Schedule */
+.jump{margin:-8px 0 16px}
+.jump a{color:var(--accent-ink)}
+.weeks{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:16px;align-items:start}
+.tag{margin-left:auto;font:400 12px/16px var(--mono);color:var(--accent-ink)}
+.match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;min-height:36px;padding:4px 8px;margin:0 -8px;border-radius:8px}
+.match.mine{background:var(--raised)}
+.side-l,.side-r{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-r{text-align:right}
+.lost{color:var(--muted)}
+.score{min-width:64px;text-align:center;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.score small{display:block;font-size:11px;line-height:14px;color:var(--muted)}
+.note-line{grid-column:1/-1;margin-top:-4px;font-size:12px;line-height:16px;color:var(--muted)}
+
+/* Team */
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.trow{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:36px;border-bottom:1px solid var(--line)}
+.trow:last-child{border-bottom:0}
+.res-W{color:var(--pos)}
+.res-L{color:var(--neg)}
+
+@media (max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{z-index:5;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}
+  .brand{flex:1;padding:4px}
+  .brand-sub{display:none}
+  .theme{order:2;margin:0}
+  .theme span{display:none}
+  .nav{order:3;flex-direction:row;width:100%;overflow-x:auto}
+  .nav a{padding:0 10px;flex:none}
+  .nav .i{display:none}
+  .nav-group{display:none}
+  main{padding:20px 16px}
+  h1{font-size:28px}
+  .next,.split,.cols{grid-template-columns:minmax(0,1fr)}
+  .next{gap:20px;padding:20px}
+  .card .next-title{font-size:24px}
+  .stats{grid-template-columns:minmax(0,1fr)}
+  .weeks{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <main id="main"></main>
+</div>
+<script>
+const TODAY = "2026-11-29";
+const ME = "JD Jariwala";
+
+const DATA = {
+  leagues: {
+    mon: {
+      key:"mon", night:"Monday", name:"Monday Scramble", season:"Fall 2026", time:"7:00 PM",
+      myTeam:"Balls in Hand", format:"wl",
+      standings:[
+        ["Pocket Rockets",8,3,1,172,133,.564],["The Miscues",7,4,1,149,114,.567],["Chalk Dirty to Me",7,4,1,161,146,.524],
+        ["Double Kiss ♛♛",7,4,1,156,142,.523],["The Expendables",6,5,1,165,134,.552],["Noah's Ark",6,5,1,163,156,.511],
+        ["Bad English",6,5,1,155,158,.495],["Balls in Hand",6,5,1,147,153,.490],["Bohemian Rack City",6,5,1,155,164,.486],
+        ["Just The Cue Tip",6,6,0,156,149,.511],["A Horse With No Name",6,6,0,157,178,.469],["Evil Empire",4,7,1,146,162,.474],
+        ["Dogzilla",4,7,1,151,168,.473],["Good Defense",3,9,0,128,175,.422],["Cue Crew",2,9,1,124,153,.448]
+      ],
+      top:[["Doug Roll",8,8,17,3,.85],["Joe C. Diaz",5,5,27,7,.7941],["Alex Porush",7,7,15,4,.7895],["Francis Lim",5,5,19,6,.76],["Scott Van Wye",6,6,24,8,.75]],
+      // roster: name, HC8, HC9, 8W,8L, 9W,9L, S8W,S8L, S9W,S9L
+      rosters:{
+        "Balls in Hand":[
+          ["Anson Gomes",3,3,0,0,0,0,0,0,0,0],["Satya Prafful",4,4,4,6,0,0,5,4,0,0],["Dimitri \"Can't Sink\" Katsanos",2,2,3,4,3,4,1,5,4,1],
+          ["Alex Porush",7,7,4,1,5,1,1,2,5,0],["Thomas Swift",3,3,2,3,4,10,1,2,7,3],["Sean Ng Park",5,5,4,5,5,10,2,6,9,2],
+          ["JD Jariwala",3,3,5,8,6,10,4,5,5,7],["Alison Yi",2,2,2,8,6,3,2,6,6,2],["Kiran Sanjeevan",5,5,1,4,2,5,2,1,2,3],
+          ["Zafer Barutcuoglu",4,4,4,3,2,2,2,3,2,1],["Evan Chen",3,3,0,0,2,2,0,0,2,1]
+        ],
+        "Double Kiss ♛♛":[
+          ["Sasha Bhatnagar",3,3,8,2,1,3,5,3,0,3],["Angel Rivera",4,4,5,3,2,1,3,3,1,1],["Maya Lee",4,4,0,0,7,9,0,0,7,7],
+          ["Frank Ungerer",4,4,5,5,3,2,4,3,1,4],["Victoria Mininni",2,2,0,0,0,8,0,0,4,2],["Jamie Boudreaux",4,4,7,4,4,4,8,3,6,1],
+          ["Mary “Big Dawg” Johnson",5,5,3,3,7,3,5,0,4,4],["Purin Waranimman",4,4,9,2,3,2,6,3,1,4],["Stuart McCarthy",7,7,6,4,2,2,6,2,2,1],
+          ["Ayden Byrnes",5,5,6,6,2,1,7,3,2,1]
+        ]
+      },
+      schedule:`
+2026-08-31
+Chalk Dirty to Me|15|Evil Empire|6
+The Miscues|17|Bohemian Rack City|5
+Noah's Ark|19|The Expendables|12
+Balls in Hand|16|Cue Crew|15
+Just The Cue Tip|20|Bad English|17
+Dogzilla|14|A Horse With No Name|16
+Pocket Rockets|0|Bye|0
+Double Kiss ♛♛|12|Good Defense|16
+2026-09-14
+Evil Empire|11|The Expendables|18
+Bohemian Rack City|17|Balls in Hand|16
+Bad English|13|Chalk Dirty to Me|18
+The Miscues|10|A Horse With No Name|18
+Noah's Ark|0|Bye|0
+Cue Crew|14|Good Defense|16
+Just The Cue Tip|6|Double Kiss ♛♛|16
+Pocket Rockets|17|Dogzilla|8
+2026-09-21
+Evil Empire|16|Balls in Hand|8
+Bad English|20|The Expendables|16
+A Horse With No Name|13|Bohemian Rack City|16
+Bye|0|Chalk Dirty to Me|0
+Good Defense|2|The Miscues|15
+Double Kiss ♛♛|16|Noah's Ark|19
+Pocket Rockets|17|Cue Crew|14
+Dogzilla|10|Just The Cue Tip|17
+2026-09-28
+Evil Empire|17|Bad English|19
+Balls in Hand|8|A Horse With No Name|15
+The Expendables|0|Bye|0
+Bohemian Rack City|15|Good Defense|12
+Chalk Dirty to Me|19|Double Kiss ♛♛|8
+The Miscues|15|Pocket Rockets|17
+Noah's Ark|14|Dogzilla|17
+Cue Crew|10|Just The Cue Tip|17
+2026-10-05
+A Horse With No Name|17|Evil Empire|13
+Bad English|0|Bye|0
+Good Defense|5|Balls in Hand|14
+The Expendables|17|Double Kiss ♛♛|4
+Pocket Rockets|12|Bohemian Rack City|16
+Dogzilla|20|Chalk Dirty to Me|7
+Just The Cue Tip|0|The Miscues|4
+Cue Crew|16|Noah's Ark|8
+2026-10-12
+Evil Empire|0|Bye|0
+A Horse With No Name|14|Good Defense|12
+Double Kiss ♛♛|16|Bad English|7
+Balls in Hand|14|Pocket Rockets|17
+The Expendables|16|Dogzilla|9
+Bohemian Rack City|14|Just The Cue Tip|12
+Chalk Dirty to Me|17|Cue Crew|4
+The Miscues|16|Noah's Ark|9
+2026-10-19
+Good Defense|13|Evil Empire|16
+Bye|0|Double Kiss ♛♛|0
+Pocket Rockets|16|A Horse With No Name|7
+Dogzilla|15|Bad English|19
+Just The Cue Tip|10|Balls in Hand|13
+Cue Crew|16|The Expendables|13
+Noah's Ark|17|Bohemian Rack City|15
+The Miscues|19|Chalk Dirty to Me|9
+2026-10-26
+Evil Empire|8|Double Kiss ♛♛|17
+Good Defense|7|Pocket Rockets|16
+Bye|0|Dogzilla|0
+A Horse With No Name|20|Just The Cue Tip|18
+Bad English|4|Cue Crew|0
+Balls in Hand|9|Noah's Ark|19
+The Expendables|17|The Miscues|9
+Bohemian Rack City|15|Chalk Dirty to Me|16
+2026-11-02
+Pocket Rockets|17|Evil Empire|18
+Double Kiss ♛♛|16|Dogzilla|13
+Just The Cue Tip|14|Good Defense|2
+Bye|0|Cue Crew|0
+Noah's Ark|19|A Horse With No Name|9
+The Miscues|18|Bad English|8
+Chalk Dirty to Me|16|Balls in Hand|19
+Bohemian Rack City|16|The Expendables|13
+2026-11-09
+Evil Empire|13|Dogzilla|16
+Pocket Rockets|17|Just The Cue Tip|8
+Cue Crew|14|Double Kiss ♛♛|15
+Good Defense|13|Noah's Ark|18
+Bye|0|The Miscues|0
+A Horse With No Name|11|Chalk Dirty to Me|17
+Bad English|17|Bohemian Rack City|12
+The Expendables|10|Balls in Hand|14
+2026-11-16
+Just The Cue Tip|17|Evil Empire|15
+Dogzilla|17|Cue Crew|16
+Noah's Ark|10|Pocket Rockets|16
+Double Kiss ♛♛|17|The Miscues|9
+Chalk Dirty to Me|11|Good Defense|21
+Bohemian Rack City|0|Bye|0
+The Expendables|17|A Horse With No Name|7
+Balls in Hand|16|Bad English|13
+2026-11-23
+Evil Empire|13|Cue Crew|5
+Just The Cue Tip|17|Noah's Ark|11
+The Miscues|17|Dogzilla|12
+Pocket Rockets|10|Chalk Dirty to Me|16
+Bohemian Rack City|14|Double Kiss ♛♛|19
+Good Defense|9|The Expendables|16
+Bye|0|Balls in Hand|0
+A Horse With No Name|10|Bad English|18
+2026-11-30
+Noah's Ark|0|Evil Empire|0
+Cue Crew|0|The Miscues|0
+Chalk Dirty to Me|0|Just The Cue Tip|0
+Dogzilla|0|Bohemian Rack City|0
+The Expendables|0|Pocket Rockets|0
+Balls in Hand|0|Double Kiss ♛♛|0
+Bad English|0|Good Defense|0
+A Horse With No Name|0|Bye|0
+2026-12-07
+Evil Empire|0|The Miscues|0
+Noah's Ark|0|Chalk Dirty to Me|0
+Cue Crew|0|Bohemian Rack City|0
+The Expendables|0|Just The Cue Tip|0
+2026-12-14
+Dogzilla|0|Balls in Hand|0
+Bad English|0|Pocket Rockets|0
+Double Kiss ♛♛|0|A Horse With No Name|0
+Good Defense|0|Bye|0
+2026-12-21
+Bohemian Rack City|0|Evil Empire|0
+Chalk Dirty to Me|0|The Expendables|0
+Balls in Hand|0|The Miscues|0
+Bad English|0|Noah's Ark|0
+A Horse With No Name|0|Cue Crew|0
+Bye|0|Just The Cue Tip|0
+Good Defense|0|Dogzilla|0
+Double Kiss ♛♛|0|Pocket Rockets|0`
+    },
+    wed: {
+      key:"wed", night:"Wednesday", name:"Wednesday 8-Ball", season:"Fall 2026", time:"7:00 PM",
+      myTeam:"WTF", format:"wl",
+      standings:[
+        ["Am I Breaking?",11,1,1,172,134,.562],["Money Shot",8,3,2,160,159,.502],["Ball of Duty",8,4,1,165,134,.552],
+        ["Sweepyheads",7,4,2,133,112,.543],["Vinny's Cues",7,4,2,140,128,.522],["WTF",7,5,1,167,154,.520],
+        ["Billymarks",6,6,1,141,131,.518],["Rackz & Ballz",6,6,1,134,126,.515],["Could've Ran Out",5,6,2,146,136,.518],
+        ["Cabron Fiber",5,6,2,148,154,.490],["Rack Bastards",5,6,2,121,130,.482],["Chalkoholics",4,7,2,137,148,.481],
+        ["Anxiety Nerves And Luck",4,7,2,143,165,.464],["Menace To Sobriety",4,8,1,145,163,.471],["Cue Tang Clan",3,8,2,129,151,.461],
+        ["The Cue-tips",1,10,2,102,158,.392]
+      ],
+      top:[["Salah Benayoub",7,16,1,.9412],["Geoff Butson",7,14,2,.875],["Jonathan Parker",7,14,2,.875],["Oussama El Hadrouni",6,28,5,.8485],["Matt Artz",7,31,6,.8378]],
+      // roster: name, HC, W, L
+      rosters:{
+        "WTF":[
+          ["Salah Benayoub",7,16,1],["Louis Pioli",6,42,15],["Alex Porush",7,19,7],['Jimmy "Jet" Tran',8,9,6],["Conor Frizzelle",4,4,3],
+          ["Stephen Ingram",5,20,19],["Michael Secondo",4,16,16],["Dwaine Mitchell",4,8,10],["Mike Davie",3,9,19],["JD Jariwala",3,12,26],["Jack McNeil",5,0,0]
+        ]
+      },
+      schedule:`
+2026-09-02
+Vinny's Cues|17|Anxiety Nerves And Luck|13
+Chalkoholics|16|Cue Tang Clan|12
+Rack Bastards|14|The Cue-tips|7
+BYE|0|Cabron Fiber|0
+BYE|0|Ball of Duty|0
+Money Shot|16|Rackz & Ballz|14
+Billymarks|13|Could've Ran Out|12
+Am I Breaking?|13|Sweepyheads|12
+WTF|13|Menace To Sobriety|11
+2026-09-09
+BYE|0|Vinny's Cues|0
+BYE|0|Rack Bastards|0
+Chalkoholics|14|Money Shot|16
+Anxiety Nerves And Luck|16|Billymarks|15
+Cue Tang Clan|10|Am I Breaking?|13
+The Cue-tips|8|WTF|16
+Cabron Fiber|16|Menace To Sobriety|14
+Ball of Duty|16|Sweepyheads|14
+Rackz & Ballz|11|Could've Ran Out|14
+2026-09-16
+Vinny's Cues|13|Rack Bastards|6
+BYE|0|Chalkoholics|0
+BYE|0|Anxiety Nerves And Luck|0
+Money Shot|11|Cue Tang Clan|16
+Billymarks|15|The Cue-tips|8
+Am I Breaking?|16|Cabron Fiber|14
+WTF|10|Ball of Duty|14
+Menace To Sobriety|9|Rackz & Ballz|14
+Sweepyheads|14|Could've Ran Out|6
+2026-09-23
+Chalkoholics|13|Vinny's Cues|11
+Rack Bastards|15|Anxiety Nerves And Luck|16
+Cue Tang Clan|0|BYE|0
+The Cue-tips|0|BYE|0
+Cabron Fiber|16|Money Shot|12
+Ball of Duty|12|Billymarks|3
+Rackz & Ballz|5|Am I Breaking?|13
+Could've Ran Out|16|WTF|14
+Sweepyheads|11|Menace To Sobriety|17
+2026-09-30
+Vinny's Cues|0|BYE|0
+Money Shot|0|BYE|0
+Billymarks|0|Rack Bastards|4
+Am I Breaking?|16|Chalkoholics|15
+WTF|16|Anxiety Nerves And Luck|15
+Menace To Sobriety|10|Cue Tang Clan|16
+Sweepyheads|12|The Cue-tips|5
+Could've Ran Out|16|Cabron Fiber|10
+Rackz & Ballz|11|Ball of Duty|14
+2026-10-07
+Cue Tang Clan|10|Vinny's Cues|11
+Anxiety Nerves And Luck|11|The Cue-tips|13
+Cabron Fiber|16|Chalkoholics|7
+Rack Bastards|16|Ball of Duty|14
+Rackz & Ballz|0|BYE|0
+Could've Ran Out|0|BYE|0
+Money Shot|16|Sweepyheads|11
+Menace To Sobriety|10|Billymarks|14
+WTF|12|Am I Breaking?|16
+2026-10-14
+Vinny's Cues|9|The Cue-tips|5
+Cue Tang Clan|14|Cabron Fiber|16
+Anxiety Nerves And Luck|16|Ball of Duty|10
+Chalkoholics|6|Rackz & Ballz|13
+Rack Bastards|16|Could've Ran Out|12
+BYE|0|Sweepyheads|0
+BYE|0|Menace To Sobriety|0
+Money Shot|16|WTF|14
+Am I Breaking?|10|Billymarks|15
+2026-10-21
+Cabron Fiber|12|Vinny's Cues|18
+The Cue-tips|9|Ball of Duty|15
+Rackz & Ballz|16|Cue Tang Clan|9
+Anxiety Nerves And Luck|16|Could've Ran Out|15
+Sweepyheads|14|Chalkoholics|13
+Menace To Sobriety|16|Rack Bastards|9
+WTF|0|BYE|0
+Am I Breaking?|0|BYE|0
+Money Shot|16|Billymarks|14
+2026-10-28
+Vinny's Cues|16|Ball of Duty|14
+Cabron Fiber|10|Rackz & Ballz|16
+The Cue-tips|6|Could've Ran Out|16
+Cue Tang Clan|5|Sweepyheads|11
+Anxiety Nerves And Luck|15|Menace To Sobriety|16
+Chalkoholics|8|WTF|16
+Am I Breaking?|13|Rack Bastards|7
+BYE|0|Billymarks|0
+BYE|0|Money Shot|0
+2026-11-04
+Vinny's Cues|12|Am I Breaking?|16
+Billymarks|13|WTF|16
+Menace To Sobriety|15|Money Shot|16
+BYE|0|Sweepyheads|0
+Could've Ran Out|0|BYE|0
+Rackz & Ballz|12|Rack Bastards|9
+Ball of Duty|15|Chalkoholics|13
+Cabron Fiber|16|Anxiety Nerves And Luck|5
+The Cue-tips|12|Cue Tang Clan|13
+2026-11-07
+Vinny's Cues|11|Menace To Sobriety|15|Make-up
+2026-11-11
+Could've Ran Out|14|Vinny's Cues|16
+Sweepyheads|11|Rackz & Ballz|6
+Ball of Duty|15|Menace To Sobriety|6
+Cabron Fiber|12|WTF|16
+The Cue-tips|10|Am I Breaking?|16
+Cue Tang Clan|13|Billymarks|19
+Anxiety Nerves And Luck|10|Money Shot|16
+Chalkoholics|0|BYE|0
+Rack Bastards|0|BYE|0
+2026-11-14
+Could've Ran Out|12|Am I Breaking?|14|Make-up · 12:00 PM
+2026-11-18
+Sweepyheads|10|Vinny's Cues|6
+Could've Ran Out|13|Menace To Sobriety|6
+WTF|15|Rackz & Ballz|12
+Ball of Duty|10|Am I Breaking?|16
+Billymarks|20|Cabron Fiber|10
+Money Shot|21|The Cue-tips|19
+BYE|0|Cue Tang Clan|0
+BYE|0|Anxiety Nerves And Luck|0
+Rack Bastards|9|Chalkoholics|16
+2026-11-25
+WTF|9|Sweepyheads|13
+Rackz & Ballz|4|Billymarks|0
+Ball of Duty|16|Money Shot|4
+Cabron Fiber|0|BYE|0
+The Cue-tips|0|BYE|0
+Cue Tang Clan|11|Rack Bastards|16
+Chalkoholics|16|Anxiety Nerves And Luck|10
+2026-12-02
+WTF|0|Vinny's Cues|0
+Menace To Sobriety|0|Am I Breaking?|0
+Billymarks|0|Sweepyheads|0
+Could've Ran Out|0|Money Shot|0
+BYE|0|Rackz & Ballz|0
+Ball of Duty|0|BYE|0
+Rack Bastards|0|Cabron Fiber|0
+Chalkoholics|0|The Cue-tips|0
+Anxiety Nerves And Luck|0|Cue Tang Clan|0
+2026-12-09
+Rackz & Ballz|0|Vinny's Cues|0
+Ball of Duty|0|Could've Ran Out|0
+Sweepyheads|0|Cabron Fiber|0
+The Cue-tips|0|Menace To Sobriety|0
+2026-12-16
+WTF|0|Cue Tang Clan|0
+Am I Breaking?|0|Anxiety Nerves And Luck|0
+Billymarks|0|Chalkoholics|0
+Money Shot|0|Rack Bastards|0
+2026-12-23
+Vinny's Cues|0|Money Shot|0
+BYE|0|Billymarks|0
+Am I Breaking?|0|BYE|0
+Rack Bastards|0|WTF|0
+Menace To Sobriety|0|Chalkoholics|0
+Sweepyheads|0|Anxiety Nerves And Luck|0
+Could've Ran Out|0|Cue Tang Clan|0
+Rackz & Ballz|0|The Cue-tips|0
+Ball of Duty|0|Cabron Fiber|0
+2026-12-30
+Billymarks|0|Vinny's Cues|0
+Am I Breaking?|0|Money Shot|0
+BYE|0|WTF|0
+Menace To Sobriety|0|BYE|0
+Rack Bastards|0|Sweepyheads|0
+Could've Ran Out|0|Chalkoholics|0
+Anxiety Nerves And Luck|0|Rackz & Ballz|0
+Cue Tang Clan|0|Ball of Duty|0
+The Cue-tips|0|Cabron Fiber|0`
+    },
+    sun: {
+      key:"sun", night:"Sunday", name:"Sunday Level Up 8-Ball", season:"Fall 2026", time:"12:30 PM",
+      myTeam:"The Strokes", format:"points",
+      // team, P, B, SW, SL, RW, RL, PCT
+      standings:[
+        ["♔ Rack n Rollers ♚",1371,0,33,15,101,50,.669],["The Strokes",1189,0,34,14,85,57,.599],["Table Terrors™️",1103,0,28,20,84,62,.575],
+        ["Starting From Scratch",1102,0,30,18,81,66,.551],["Pool Fish",1049,0,28,16,80,56,.588],["Rec Crew",1044,0,23,19,74,62,.544],
+        ["Chalk and Awe",999,0,18,30,66,78,.458],["Terror on the Green",967,0,17,31,64,86,.427],["Straight Outta Coaches",951,0,23,25,71,74,.490],
+        ["MENTORS",0,0,0,46,0,115,0]
+      ],
+      // top: name, HC, W, L, PCT (as published)
+      top:[["JD Jariwala","SLV",7,3,.6216],["Gerald Sinclair","SLV",7,3,.6286],["Diego Aquino","SLV",6,0,.8182],["Max Carlsen","SLV",5,1,.7727],["Ruben Vecino","SLV",7,1,.7692]],
+      // roster: name, HC, P, W, L, RW, RL, Runs
+      rosters:{
+        "The Strokes":[
+          ["JD Jariwala","SLV",334,7,3,23,14,0],["Stanislav Mushits","BRZ",162,4,3,12,10,0],["Jack Cheng","BRZ",152,6,0,14,4,0],
+          ["Rachel Harkins","BRZ",138,4,2,11,7,0],["Holly Kandel","BRZ",84,3,1,6,6,0],["Hershal Satam","BRZ",75,2,2,5,7,0],["Jessica Yue","BRZ",34,0,3,0,9,0]
+        ]
+      },
+      // home | SW | R | away | SW | R
+      schedule:`
+2026-08-30
+The Strokes|4|0|MENTORS|0|0
+♔ Rack n Rollers ♚|3|9|Straight Outta Coaches|1|3
+Table Terrors™️|2|6|Starting From Scratch|2|6
+Pool Fish|3|7|Chalk and Awe|1|6
+Rec Crew|4|11|Terror on the Green|0|1
+2026-09-13
+Rec Crew|2|7|Pool Fish|2|5
+Chalk and Awe|4|11|Terror on the Green|0|2
+♔ Rack n Rollers ♚|4|0|MENTORS|0|0
+Starting From Scratch|4|0|Straight Outta Coaches|0|0
+The Strokes|2|6|Table Terrors™️|2|6
+2026-09-20
+The Strokes|2|6|♔ Rack n Rollers ♚|2|6
+Rec Crew|4|11|Chalk and Awe|0|2
+Pool Fish|3|8|Table Terrors™️|1|4
+Straight Outta Coaches|4|0|MENTORS|0|0
+Starting From Scratch|3|7|Terror on the Green|1|5
+2026-09-27
+♔ Rack n Rollers ♚|3|8|Chalk and Awe|1|3
+Straight Outta Coaches|2|8|The Strokes|2|6
+Rec Crew|2|6|Starting From Scratch|2|7
+Pool Fish|3|8|Terror on the Green|1|6
+Table Terrors™️|4|0|MENTORS|0|0
+2026-10-04
+The Strokes|1|7|Chalk and Awe|3|5
+♔ Rack n Rollers ♚|3|9|Pool Fish|1|5
+Terror on the Green|2|7|Straight Outta Coaches|2|6
+Table Terrors™️|4|9|Rec Crew|0|3
+Starting From Scratch|4|0|MENTORS|0|0
+2026-10-11
+♔ Rack n Rollers ♚|3|8|Table Terrors™️|1|6
+The Strokes|4|11|Terror on the Green|0|1
+Pool Fish|2|8|Starting From Scratch|2|5
+Chalk and Awe|4|0|MENTORS|0|0
+Rec Crew|2|6|Straight Outta Coaches|2|7
+2026-10-18
+Table Terrors™️|4|10|Terror on the Green|0|2
+Straight Outta Coaches|3|10|Chalk and Awe|1|4
+Pool Fish|4|0|MENTORS|0|0
+Starting From Scratch|2|6|The Strokes|2|6
+♔ Rack n Rollers ♚|2|8|Rec Crew|2|5
+2026-10-25
+♔ Rack n Rollers ♚|2|8|Starting From Scratch|2|6
+Terror on the Green|4|0|MENTORS|0|0
+Table Terrors™️|3|9|Chalk and Awe|1|3
+Pool Fish|3|7|Straight Outta Coaches|1|5
+The Strokes|3|8|Rec Crew|1|7
+2026-11-01
+Rec Crew|2|0|MENTORS|0|0
+Straight Outta Coaches|2|6|Table Terrors™️|2|6
+♔ Rack n Rollers ♚|2|7|Terror on the Green|2|7
+Chalk and Awe|3|10|Starting From Scratch|1|3
+The Strokes|3|7|Pool Fish|1|5
+2026-11-08
+♔ Rack n Rollers ♚|3|10|Straight Outta Coaches|1|3
+The Strokes|4|0|MENTORS|0|0
+Table Terrors™️|2|8|Starting From Scratch|2|5
+Terror on the Green|3|9|Rec Crew|1|4
+Pool Fish|4|10|Chalk and Awe|0|2
+2026-11-15
+♔ Rack n Rollers ♚|4|0|MENTORS|0|0
+Terror on the Green|3|8|Chalk and Awe|1|4
+Starting From Scratch|3|9|Straight Outta Coaches|1|3
+The Strokes|3|8|Table Terrors™️|1|5
+Rec Crew||6|Pool Fish||6
+2026-11-22
+♔ Rack n Rollers ♚|2|8|The Strokes|2|6
+Starting From Scratch|3|7|Terror on the Green|1|6
+Table Terrors™️|2|5|Pool Fish|2|7
+Straight Outta Coaches|4|0|MENTORS|0|0
+Rec Crew|3|9|Chalk and Awe|1|6
+2026-12-06
+Straight Outta Coaches|0|0|The Strokes|0|0
+Pool Fish|0|0|Terror on the Green|0|0
+♔ Rack n Rollers ♚|0|0|Chalk and Awe|0|0
+Rec Crew|0|0|Starting From Scratch|0|0
+MENTORS|0|0|Table Terrors™️|0|0
+2026-12-13
+♔ Rack n Rollers ♚|0|0|Pool Fish|0|0
+Chalk and Awe|0|0|The Strokes|0|0
+Rec Crew|0|0|Table Terrors™️|0|0
+Starting From Scratch|0|0|MENTORS|0|0
+Terror on the Green|0|0|Straight Outta Coaches|0|0
+2026-12-20
+Rec Crew|0|0|Straight Outta Coaches|0|0
+Chalk and Awe|0|0|MENTORS|0|0
+Table Terrors™️|0|0|♔ Rack n Rollers ♚|0|0
+Pool Fish|0|0|Starting From Scratch|0|0
+The Strokes|0|0|Terror on the Green|0|0
+2027-01-03
+♔ Rack n Rollers ♚|0|0|Rec Crew|0|0
+Starting From Scratch|0|0|The Strokes|0|0
+Chalk and Awe|0|0|Straight Outta Coaches|0|0
+Table Terrors™️|0|0|Terror on the Green|0|0
+MENTORS|0|0|Pool Fish|0|0`
+    }
+  },
+  otherLeagues:[{night:"Tuesday",name:"Tuesday Team 9-Ball"},{night:"Thursday",name:"Thursday 8-Ball"},{night:"Friday",name:"Friday Team 9-Ball"}],
+  me:{
+    name:"JD Jariwala",
+    nights:[["mon","3",20,30],["wed","3",12,26],["sun","SLV",7,3]],
+    // Sunday match log: date, W/L, pts, score, opponent, opHC, opTeam
+    sundayLog:[
+      ["11/22","W",45,"3-1","Ian N.","BRZ","♔ Rack n Rollers ♚"],["11/22","L",10,"1-3","Diego A.","SLV","♔ Rack n Rollers ♚"],
+      ["11/15","L",15,"3-1","Ruben V.","SLV","Table Terrors™️"],["11/01","W",45,"3-0","Max S.","SLV","Pool Fish"],
+      ["10/25","W",45,"2-3","Will H.","SLV","Rec Crew"],["10/18","L",15,"1-2","Sumant A.","BRZ","Starting From Scratch"],
+      ["10/11","W",45,"3-0","Gerald S.","SLV","Terror on the Green"],["10/04","W",45,"0-3","Crawford S.","SLV","Chalk and Awe"],
+      ["09/27","W",45,"3-2","Douglas A.","SLV","Straight Outta Coaches"],["09/20","W",24,"1-2","Renee R.","SLV","♔ Rack n Rollers ♚"]
+    ],
+    // season, HC, W, L, champions
+    history:[
+      ["Wednesday 8-Ball · Fall 2026","3",12,26,""],["Monday Scramble · Fall 2026","3",20,30,""],["Sunday Level Up 8-Ball · Fall 2026","SLV",7,3,""],
+      ["Monday Scramble · Summer 2026","3",46,54,"Rack and Roll"],["Monday Scramble · Winter 2025","3",24,52,"Rack and Roll"],
+      ["Monday Scramble · Summer 2025","3",16,26,"Pocket Rockets"],["Monday Scramble · Spring 2024","3",12,4,"Pocket Rockets"],
+      ["Monday Scramble · Fall 2023","3",10,8,"Bad English"],["Monday Scramble · Spring 2023","3",7,18,"Chalk Dirty to Me"],
+      ["Wednesday · Winter 2022/23","3",5,11,"Fast & Loose"],["Wednesday 8-Ball · Summer 2022","3",12,25,"WTF"],
+      ["Wednesday 8-Ball · Summer 2018","3",13,22,""],["Wednesday 8-Ball · Spring 2018","3",7,15,""],["Wednesday · Fall 2017","3",10,18,""],
+      ["Wednesday · Summer 2017","3",4,22,""],["Wednesday · Winter 2017","3",7,20,""],["Wednesday · Fall 2016","3",1,10,""],
+      ["Wednesday · Summer 2016","3",14,17,""],["Wednesday · Summer 2016 (II)","3",11,22,""]
+    ]
+  }
+};
+
+
+// Leaders pages (top 10 per league, read 2026-11-29).
+// mon: name, P, team, HC, 8W, 8L, 9W, 9L    (site order; ranking basis isn't shown)
+// wed: name, team, HC, W, L                  (ranked by PCT)
+// sun: name, team, HC, P, W, L, RW, RL       (ranked by points)
+const LEADERS = {
+  mon:[["Doug Roll",72,"A Horse With No Name",8,10,1,0,0],["Joe C. Diaz",119,"The Miscues",5,9,4,4,0],["Alex Porush",66,"Balls in Hand",7,4,1,5,1],
+       ["Francis Lim",86,"Bohemian Rack City",5,8,2,2,2],["Scott Van Wye",109,"Pocket Rockets",6,11,3,1,2],["Andy Gonzalez",47,"Chalk Dirty to Me",6,5,3,0,0],
+       ["Noah Hanser-Young",102,"Noah's Ark",4,4,2,7,3],["Jayden Cortez",54,"Chalk Dirty to Me",4,6,1,3,0],["Allison Chang",90,"Chalk Dirty to Me",4,4,6,5,0],
+       ["Bobby Leach",182,"Bad English",6,11,5,12,4]],
+  wed:[["Salah Benayoub","WTF",7,16,1],["Geoff Butson","Menace To Sobriety",7,14,2],["Jonathan Parker","Could've Ran Out",7,14,2],
+       ["Oussama El Hadrouni","Ball of Duty",6,28,5],["Matt Artz","Money Shot",7,31,6],["Gabriel Lopez","Cue Tang Clan",8,19,4],
+       ["Hanzel Evangelista","Cabron Fiber",7,26,6],["Kenny Ng","Sweepyheads",5,13,3],["Will Frey","Ball of Duty",6,11,3],["Brett Calkins","Chalkoholics",6,35,10]],
+  sun:[["JD Jariwala","The Strokes","SLV",334,7,3,23,14],["Gerald Sinclair","Terror on the Green","SLV",324,7,3,22,13],["Diego Aquino","♔ Rack n Rollers ♚","SLV",270,6,0,18,4],
+       ["Max Carlsen","♔ Rack n Rollers ♚","SLV",255,5,1,17,5],["Ruben Vecino","Table Terrors™️","SLV",247,7,1,20,6],["Douglas Acosta","Straight Outta Coaches","SLV",240,3,5,16,16],
+       ['Jean "Jay" Jarbath',"Terror on the Green","BRZ",234,5,6,20,16],["Renee Revis","♔ Rack n Rollers ♚","SLV",211,4,3,14,10],["Earl Duke","Rec Crew","SLV",210,4,3,15,9],
+       ["Crawford Shafbuch","Chalk and Awe","SLV",210,3,5,14,17]]
+};
+const LEADER_TOTALS = {mon:135, wed:161, sun:66};
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const enc = encodeURIComponent;
+const L = DATA.leagues;
+const LKEYS = ["mon","wed","sun"];
+// Night colours say which night; red is reserved for "you" (and loss text).
+const NIGHT_COLOR = {mon:"var(--mon)", wed:"var(--wed)", sun:"var(--sun)"};
+const ratio = (w,l) => (w+l) ? w/(w+l) : 0;
+const pct3 = v => v >= 1 ? "1.000" : v.toFixed(3).replace(/^0/,"");
+const pctWhole = v => Math.round(v*100) + "%";
+const ordinal = n => n + (["th","st","nd","rd"][(n%100-20)%10] || ["th","st","nd","rd"][n%100] || "th");
+const isBye = n => /^bye$/i.test(n);
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const asDate = d => new Date(d + "T12:00:00");
+const fmtDate = d => { const x = asDate(d); return `${DOW[x.getDay()]} ${MON[x.getMonth()]} ${x.getDate()}`; };
+const teamHref = (lk, t) => `#/team/${lk}/${enc(t)}`;
+const playerHref = n => `#/player/${enc(n)}`;
+const nightTag = lk => `<span class="night" style="--c:${NIGHT_COLOR[lk]}">${L[lk].night}</span>`;
+
+function parseSchedule(lk){
+  const lg = L[lk], weeks = [];
+  let week = null;
+  for(const raw of lg.schedule.trim().split("\n")){
+    const line = raw.trim();
+    if(!line) continue;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(line)){ week = {date:line, matches:[]}; weeks.push(week); continue; }
+    const p = line.split("|");
+    const m = lg.format === "points"
+      ? {home:p[0], hs:p[1]===""?null:+p[1], hr:+p[2], away:p[3], as:p[4]===""?null:+p[4], ar:+p[5]}
+      : {home:p[0], hs:+p[1], away:p[2], as:+p[3], note:p[4]||""};
+    const isPlaceholder = isBye(m.home) && isBye(m.away);
+    if(isPlaceholder) continue;
+    m.bye = isBye(m.home) || isBye(m.away);
+    m.played = week.date < TODAY;
+    week.matches.push(m);
+  }
+  return weeks.filter(w => w.matches.length);
+}
+const SCHED = Object.fromEntries(LKEYS.map(k => [k, parseSchedule(k)]));
+
+const opp = (m, team) => m.home === team ? m.away : m.home;
+function resultFor(m, team){
+  if(m.bye || !m.played) return null;
+  const mine = m.home === team ? m.hs : m.as, theirs = m.home === team ? m.as : m.hs;
+  if(mine == null) return "T";
+  return mine > theirs ? "W" : mine < theirs ? "L" : "T";
+}
+function teamMatches(lk, team){
+  return SCHED[lk].flatMap(w => w.matches.filter(m => m.home === team || m.away === team).map(m => ({...m, date:w.date})));
+}
+function standingOf(lk, team){
+  const i = L[lk].standings.findIndex(r => r[0] === team);
+  return i < 0 ? null : {rank:i+1, of:L[lk].standings.length, row:L[lk].standings[i]};
+}
+function recordOf(lk, team){
+  const s = standingOf(lk, team);
+  return L[lk].format === "points" ? `${s.row[3]}–${s.row[4]}` : `${s.row[1]}–${s.row[2]}`;
+}
+const recordUnit = lk => L[lk].format === "points" ? "sets" : "";
+
+const PLAYERS = (() => {
+  const where = new Map();
+  const add = (name, label) => { if(!where.has(name)) where.set(name, label); };
+  for(const lk of LKEYS){
+    for(const [team, rows] of Object.entries(L[lk].rosters)) rows.forEach(r => add(r[0], `${team} · ${L[lk].night}`));
+    LEADERS[lk].forEach(r => add(r[0], `${L[lk].night} leaders`));
+  }
+  return [...where].map(([name, sub]) => ({name, sub})).sort((a,b) => a.name.localeCompare(b.name));
+})();
+const TEAMS = LKEYS.flatMap(lk => L[lk].standings.map(r => ({name:r[0], lk})));
+
+/* =====================================================================
+   ALTERNATE PROTOTYPE (Unslop pass)
+   ===================================================================== */
+const ICON = {
+  home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  list:'<path d="M10 12h11"/><path d="M10 18h11"/><path d="M10 6h11"/><path d="M4 10h2"/><path d="M4 6h1v4"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
+  cal:'<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+  trophy:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+  auto:'<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+  light:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  dark:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'
+};
+const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+
+/* ---------- Theme ---------- */
+const THEME_KEY = "sl-alt-theme", MODES = ["auto","light","dark"];
+const darkSystem = matchMedia("(prefers-color-scheme: dark)");
+const themeMode = () => MODES.includes(localStorage.getItem(THEME_KEY)) ? localStorage.getItem(THEME_KEY) : "auto";
+function applyTheme(){
+  const mode = themeMode();
+  const isDark = mode === "dark" || (mode === "auto" && darkSystem.matches);
+  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+}
+darkSystem.addEventListener("change", applyTheme);
+
+/* ---------- Shared bits ---------- */
+let night = "mon";                       // last night picked, so the nav keeps it
+const isMine = (lk, team) => team === L[lk].myTeam;
+const chalk = '<span class="chalk" title="You"></span>';
+const teamLink = (lk, t) => `<a class="tlink" href="${teamHref(lk, t)}">${isMine(lk, t) ? chalk : ""}${esc(t)}</a>`;
+const playerName = n => `<span class="pname">${n === ME ? chalk : ""}${esc(n)}</span>`;
+const pctBar = v => `<span class="bar"><span class="bar-track"><span class="bar-fill" style="width:${(v*100).toFixed(1)}%"></span></span><span class="num">${pct3(v)}</span></span>`;
+const pageHead = (title, sub, extra = "") =>
+  `<header class="page-head"><div><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ""}</div>${extra}</header>`;
+const nightTabs = (base, lk) =>
+  `<nav class="tabs" aria-label="League night">${LKEYS.map(k => `<a href="#/${base}/${k}" ${k === lk ? 'aria-current="page"' : ""}>${L[k].night}</a>`).join("")}</nav>`;
+// A make-up match carries its own time in the note ("Make-up · 12:00 PM"); otherwise the league's start time.
+const timeOf = (lk, m) => { const t = (m.note || "").split("·").pop().trim(); return /\d:\d\d/.test(t) ? t : L[lk].time; };
+
+// Same as the first prototype: Monday rosters split 8 / 9 / scotch 8 / scotch 9, and the season record is all four.
+function rosterRecord(lk, r){
+  if(lk === "mon") return {w:r[3]+r[5]+r[7]+r[9], l:r[4]+r[6]+r[8]+r[10], hc:String(r[1])};
+  if(lk === "wed") return {w:r[2], l:r[3], hc:String(r[1])};
+  return {w:r[3], l:r[4], hc:r[1]};
+}
+
+/* ---------- Shell ---------- */
+function renderShell(page, a, b){
+  const mode = themeMode();
+  const links = [["", "home", "Home"], ["standings", "list", "Standings"], ["schedule", "cal", "Schedule"], ["leaders", "trophy", "Leaders"]];
+  $("#side").innerHTML = `
+    <a class="brand" href="#/"><span class="brand-name">Society Billiards</span><span class="brand-sub">Leagues · Fall 2026</span></a>
+    <nav class="nav" aria-label="Main">${links.map(([k, i, label]) =>
+      `<a href="#/${k}${k ? "/" + night : ""}" ${page === k ? 'aria-current="page"' : ""}>${icon(i)}<span>${label}</span></a>`).join("")}</nav>
+    <div class="nav-group"><div class="nav-label">My teams</div>${LKEYS.map(lk => {
+      const t = L[lk].myTeam, here = page === "team" && a === lk && b === t;
+      return `<a href="${teamHref(lk, t)}" ${here ? 'aria-current="page"' : ""}>${chalk}<span class="ellip">${esc(t)}</span><span class="meta">${L[lk].night.slice(0,3)}</span></a>`;
+    }).join("")}</div>
+    <button class="theme" id="theme" type="button" aria-label="Theme: ${mode}">${icon(mode)}<span>Theme: ${mode[0].toUpperCase() + mode.slice(1)}</span></button>`;
+  $("#theme").onclick = () => {
+    localStorage.setItem(THEME_KEY, MODES[(MODES.indexOf(mode) + 1) % MODES.length]);
+    applyTheme();
+    renderShell(page, a, b);
+    $("#theme").focus();
+  };
+}
+
+/* ---------- Home ---------- */
+// Moment 1: the next match as a real table, racked for the break.
+function poolTable(){
+  const r = 6.6, footX = 290, footY = 110, rowStep = r * Math.sqrt(3);
+  const rack = [[1],[9,2],[10,8,3],[11,7,14,4],[5,13,15,6,12]];
+  const COLOR = {1:"#e8b923", 2:"#24509e", 3:"#c0392b", 4:"#5e3a8f", 5:"#e06a1f", 6:"#1f7a4a", 7:"#7b2626", 8:"#141414"};
+  let clips = "", shadows = "", balls = "";
+  const ball = (n, cx, cy) => {
+    const c = COLOR[n > 8 ? n - 8 : n];
+    shadows += `<circle cx="${cx+1.2}" cy="${cy+1.6}" r="${r}" fill="rgba(0,0,0,.3)"/>`;
+    if(n > 8){
+      clips += `<clipPath id="b${n}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>`;
+      balls += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#f4f1e8"/><rect x="${cx-r}" y="${cy-r*.55}" width="${2*r}" height="${r*1.1}" fill="${c}" clip-path="url(#b${n})"/>`;
+    } else {
+      balls += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${n === 0 ? "#f4f1e8" : c}"/>`;
+    }
+    balls += `<circle cx="${cx - r*.35}" cy="${cy - r*.35}" r="${r*.28}" fill="#fff" opacity=".45"/>`;
+  };
+  rack.forEach((row, k) => row.forEach((n, j) => ball(n, footX + k*rowStep, footY + (j - k/2) * 2 * r)));
+  ball(0, 96, 118);                        // cue ball behind the head string
+  const diamonds = [1,2,3,5,6,7].flatMap(i => [[20 + 45*i, 11], [20 + 45*i, 209]])
+    .concat([1,2,3].flatMap(j => [[11, 20 + 45*j], [389, 20 + 45*j]]))
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#e9dcc0"/>`).join("");
+  const pockets = [[22,22,10],[378,22,10],[22,198,10],[378,198,10],[200,17,9],[200,203,9]]
+    .map(([x, y, pr]) => `<circle cx="${x}" cy="${y}" r="${pr}" fill="#0c0c0c"/>`).join("");
+  return `<svg viewBox="0 0 400 220" role="img" aria-label="A pool table racked for the break">
+    <defs>
+      <linearGradient id="rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4429"/><stop offset="1" stop-color="#4a2e1b"/></linearGradient>
+      <radialGradient id="cloth" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#2f7a58"/><stop offset="1" stop-color="#1d553d"/></radialGradient>
+      ${clips}
+    </defs>
+    <rect x="2" y="2" width="396" height="216" rx="16" fill="url(#rail)"/>
+    <rect x="20" y="20" width="360" height="180" rx="3" fill="url(#cloth)" stroke="rgba(0,0,0,.35)"/>
+    ${diamonds}${pockets}
+    <line x1="110" y1="22" x2="110" y2="198" stroke="#fff" stroke-opacity=".12" stroke-dasharray="2 4"/>
+    ${shadows}${balls}
+  </svg>`;
+}
+
+// Moment 2: every season's win %, grouped by night.
+function seasonsChart(){
+  // DATA.me.history is newest first, as the league site lists it. Labels like "Winter 2022/23" don't
+  // parse as dates, so the site's order is kept (reversed to oldest first), not re-sorted.
+  const groups = ["Monday", "Wednesday", "Sunday"]
+    .map(n => ({night:n, seasons:DATA.me.history.filter(h => h[0].startsWith(n)).reverse()}))
+    .filter(g => g.seasons.length);
+  const W = 760, top = 24, base = 236, left = 40, gap = 32;
+  const count = groups.reduce((n, g) => n + g.seasons.length, 0);
+  const slot = (W - left - gap * (groups.length - 1)) / count;
+  const yAt = v => base - (base - top) * v;
+  const shortLabel = s => { const m = s.match(/(Spring|Summer|Fall|Winter) (\d{4})/); return m ? m[1].slice(0,2) + m[2].slice(2) : ""; };
+  let x = left, marks = "";
+  for(const g of groups){
+    marks += `<text class="glabel" x="${x + slot*.2}" y="${base + 40}">${g.night}</text>`;
+    for(const [label, , w, l, champions] of g.seasons){
+      const pct = ratio(w, l), isCurrent = label.includes("Fall 2026");
+      const tip = `${label}: ${w}–${l} (${Math.round(pct*100)}%)${isCurrent ? ", in progress" : ""}${champions ? `. Champions: ${champions}` : ""}`;
+      marks += `<rect class="${isCurrent ? "bar-now" : "bar-past"}" x="${(x + slot*.2).toFixed(1)}" y="${yAt(pct).toFixed(1)}" width="${(slot*.6).toFixed(1)}" height="${(base - yAt(pct)).toFixed(1)}" rx="2"><title>${esc(tip)}</title></rect>`;
+      marks += `<text class="tick" x="${(x + slot/2).toFixed(1)}" y="${base + 18}" text-anchor="middle">${shortLabel(label)}</text>`;
+      if(isCurrent) marks += `<text class="val" x="${(x + slot/2).toFixed(1)}" y="${(yAt(pct) - 6).toFixed(1)}" text-anchor="middle">${Math.round(pct*100)}</text>`;
+      x += slot;
+    }
+    x += gap;
+  }
+  const grid = [0, .5, 1].map(v => `<line class="${v === .5 ? "half" : "grid"}" x1="${left}" x2="${W}" y1="${yAt(v)}" y2="${yAt(v)}"/><text class="tick" x="${left - 8}" y="${yAt(v) + 4}" text-anchor="end">${v*100}%</text>`).join("");
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${base + 52}" role="img" aria-label="Win percentage for each of your seasons, grouped by night">${grid}${marks}</svg></div>`;
+}
+
+function pageHome(){
+  const upcoming = LKEYS.flatMap(lk => teamMatches(lk, L[lk].myTeam).filter(m => !m.played && !m.bye).map(m => ({...m, lk})))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const next = upcoming[0];
+  let nextCard = "";
+  if(next){
+    const lk = next.lk, me = L[lk].myTeam, them = opp(next, me);
+    const sMe = standingOf(lk, me), sThem = standingOf(lk, them);
+    const meetings = teamMatches(lk, me).filter(m => m.played && !m.bye && opp(m, me) === them);
+    nextCard = `
+    <section class="card next">
+      <div>
+        <p class="label accent" style="margin:0">Next match · ${L[lk].night}</p>
+        <h2 class="next-title">${esc(me)}<span class="vs">vs</span>${esc(them)}</h2>
+        <p class="sub" style="margin:0">${fmtDate(next.date)} · ${timeOf(lk, next)} · ${next.home === me ? "Home" : "Away"}</p>
+        <dl class="facts">
+          <div><dt>${esc(me)}</dt><dd>${recordOf(lk, me)} · ${ordinal(sMe.rank)} of ${sMe.of}</dd></div>
+          <div><dt>${esc(them)}</dt><dd>${recordOf(lk, them)} · ${ordinal(sThem.rank)} of ${sThem.of}</dd></div>
+          <div><dt>Earlier this season</dt><dd>${meetings.length ? meetings.map(m => resultFor(m, me)).join(", ") : "First meeting"}</dd></div>
+        </dl>
+        <div class="actions">
+          <a class="btn primary" href="${teamHref(lk, them)}">Scout ${esc(them)}</a>
+          <a class="btn" href="#/schedule/${lk}">${L[lk].night} schedule</a>
+        </div>
+      </div>
+      <div class="next-table">${poolTable()}</div>
+    </section>`;
+  }
+
+  const stats = LKEYS.map(lk => {
+    const t = L[lk].myTeam, s = standingOf(lk, t);
+    return `<a class="card stat" href="${teamHref(lk, t)}">
+      <span class="label ellip">${L[lk].night} · ${esc(t)}</span>
+      <span class="figure num">${recordOf(lk, t)}${recordUnit(lk) ? ` <small>${recordUnit(lk)}</small>` : ""}</span>
+      <span class="meta">${ordinal(s.rank)} of ${s.of} teams</span>
+    </a>`;
+  }).join("");
+
+  const upList = upcoming.slice(0, 6).map(m => {
+    const t = L[m.lk].myTeam, d = asDate(m.date);
+    return `<a class="up" href="${teamHref(m.lk, opp(m, t))}">
+      <span class="date"><small>${MON[d.getMonth()]}</small>${d.getDate()}</span>
+      <span class="grow"><span class="ellip strong">${m.home === t ? "vs" : "at"} ${esc(opp(m, t))}</span>
+      <span class="label ellip">${esc(t)} · ${DOW[d.getDay()]} ${timeOf(m.lk, m)}</span></span>
+    </a>`;
+  }).join("");
+
+  return pageHead("Fall 2026", "Monday, Wednesday and Sunday leagues, as of Nov 29") + `
+  <div class="stack">
+    ${nextCard}
+    <div class="stats">${stats}</div>
+    <div class="split">
+      <section class="card"><h2>Your seasons <span class="meta">win %, oldest first</span></h2>${seasonsChart()}
+        <p class="caption">${chalk}Fall 2026 is still in progress. The dashed line is 50%. Seasons are in the order played, not spaced by date.</p></section>
+      <section class="card"><h2>Coming up</h2>${upList || '<p class="empty">No matches left this season</p>'}</section>
+    </div>
+  </div>`;
+}
+
+/* ---------- Standings ---------- */
+function pageStandings(lk){
+  const lg = L[lk], isPoints = lg.format === "points";
+  const headCells = isPoints
+    ? '<th class="num">Points</th><th class="num">Sets</th><th class="num">Racks</th>'
+    : '<th class="num">W</th><th class="num">L</th><th class="num">Byes</th><th class="num">Racks</th>';
+  const rows = lg.standings.map((r, i) => {
+    const cells = isPoints
+      ? `<td class="num">${r[1].toLocaleString("en-US")}</td><td class="num">${r[3]}–${r[4]}</td><td class="num">${r[5]}–${r[6]}</td>`
+      : `<td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td class="num">${r[4]}–${r[5]}</td>`;
+    return `<tr class="${isMine(lk, r[0]) ? "mine" : ""}"><td class="num rank">${i + 1}</td><td>${teamLink(lk, r[0])}</td>${cells}<td>${pctBar(isPoints ? r[7] : r[6])}</td></tr>`;
+  }).join("");
+  return pageHead("Standings", `${esc(lg.name)} · ${lg.season} · ${lg.standings.length} teams`, nightTabs("standings", lk)) +
+    `<section class="card flush"><div class="scroll"><table>
+      <thead><tr><th class="num">#</th><th>Team</th>${headCells}<th class="num">Rack %</th></tr></thead>
+      <tbody>${rows}</tbody></table></div></section>` +
+    (isPoints ? '<p class="note">Sunday standings are as the league site published them on Nov 29</p>' : "");
+}
+
+/* ---------- Schedule ---------- */
+function matchRow(lk, m){
+  const isPoints = L[lk].format === "points";
+  const rowClass = isMine(lk, m.home) || isMine(lk, m.away) ? "match mine" : "match";
+  if(m.bye){
+    const team = isBye(m.home) ? m.away : m.home;
+    return `<div class="${rowClass}"><span class="side-l">${teamLink(lk, team)}</span><span class="score meta">Bye</span><span class="side-r"></span></div>`;
+  }
+  let score = `<span class="meta">${timeOf(lk, m)}</span>`, homeLost = false, awayLost = false;
+  if(m.played){
+    homeLost = !(m.hs > m.as); awayLost = !(m.as > m.hs);
+    score = isPoints ? `${m.hs ?? "–"}–${m.as ?? "–"}<small>${m.hr}–${m.ar} racks</small>` : `${m.hs}–${m.as}`;
+  }
+  return `<div class="${rowClass}">
+    <span class="side-l ${homeLost ? "lost" : ""}">${teamLink(lk, m.home)}</span>
+    <span class="score">${score}</span>
+    <span class="side-r ${awayLost ? "lost" : ""}">${teamLink(lk, m.away)}</span>
+    ${m.note ? `<span class="note-line">${esc(m.note)}</span>` : ""}
+  </div>`;
+}
+function pageSchedule(lk){
+  const lg = L[lk], weeks = SCHED[lk];
+  const nextIndex = weeks.findIndex(w => w.date >= TODAY);
+  const cards = weeks.map((w, i) => `
+    <section class="card" ${i === nextIndex ? 'id="next-week"' : ""}>
+      <h2>${fmtDate(w.date)}${i === nextIndex ? '<span class="tag">Next</span>' : ""}</h2>
+      ${w.matches.map(m => matchRow(lk, m)).join("")}
+    </section>`).join("");
+  return pageHead("Schedule", `${esc(lg.name)} · ${lg.season} · ${lg.time}`, nightTabs("schedule", lk)) +
+    (nextIndex >= 0 ? '<p class="jump"><a href="#next-week" data-jump>Jump to the next week</a></p>' : "") +
+    `<div class="weeks">${cards}</div>`;
+}
+
+/* ---------- Leaders ---------- */
+function pageLeaders(lk){
+  const lg = L[lk];
+  // Columns per league follow the LEADERS comments above.
+  const spec = {
+    mon:{cols:["Team","HC","Points","8-ball","9-ball"], row:r => [r[2], r[3], r[1], `${r[4]}–${r[5]}`, `${r[6]}–${r[7]}`]},
+    wed:{cols:["Team","HC","W–L","Win %"], row:r => [r[1], r[2], `${r[3]}–${r[4]}`, pct3(ratio(r[3], r[4]))]},
+    sun:{cols:["Team","HC","Points","W–L","Racks"], row:r => [r[1], r[2], r[3], `${r[4]}–${r[5]}`, `${r[6]}–${r[7]}`]}
+  }[lk];
+  const rows = LEADERS[lk].map((r, i) => {
+    const [team, ...rest] = spec.row(r);
+    return `<tr class="${r[0] === ME ? "mine" : ""}"><td class="num rank">${i + 1}</td><td>${playerName(r[0])}</td><td>${teamLink(lk, team)}</td>${rest.map(v => `<td class="num">${esc(v)}</td>`).join("")}</tr>`;
+  }).join("");
+  return pageHead("Leaders", `${esc(lg.name)} · top 10 of ${LEADER_TOTALS[lk]} players`, nightTabs("leaders", lk)) +
+    `<section class="card flush"><div class="scroll"><table>
+      <thead><tr><th class="num">#</th><th>Player</th><th>${spec.cols[0]}</th>${spec.cols.slice(1).map(c => `<th class="num">${c}</th>`).join("")}</tr></thead>
+      <tbody>${rows}</tbody></table></div></section>` +
+    (lk === "mon" ? '<p class="note">Listed in the league site\'s order. The site doesn\'t say how Monday leaders are ranked</p>' : "");
+}
+
+/* ---------- Team ---------- */
+function pageTeam(lk, team){
+  const lg = L[lk], s = standingOf(lk, team);
+  if(!s) return pageHead("Team not found", `No team called ${esc(team)} plays on ${lg.night}`);
+  const roster = lg.rosters[team];
+  const rosterHtml = roster
+    ? `<section class="card flush"><div class="scroll"><table>
+        <thead><tr><th>Player</th><th class="num">HC</th><th class="num">W–L</th><th class="num">Win %</th></tr></thead>
+        <tbody>${roster.map(r => { const rec = rosterRecord(lk, r);
+          return `<tr class="${r[0] === ME ? "mine" : ""}"><td>${playerName(r[0])}</td><td class="num">${esc(rec.hc)}</td><td class="num">${rec.w}–${rec.l}</td><td>${pctBar(ratio(rec.w, rec.l))}</td></tr>`;
+        }).join("")}</tbody></table></div></section>`
+    : `<section class="card"><h2>Roster</h2><p class="empty" style="margin:0">The snapshot has rosters for a few teams only, and this isn't one of them</p></section>`;
+  const matches = teamMatches(lk, team).map(m => {
+    let what, result;
+    if(m.bye){ what = '<span class="lost">Bye</span>'; result = ""; }
+    else {
+      what = `${m.home === team ? "vs" : "at"} ${teamLink(lk, opp(m, team))}`;
+      const r = resultFor(m, team);
+      const mine = m.home === team ? m.hs : m.as, theirs = m.home === team ? m.as : m.hs;
+      result = !m.played ? `<span class="meta">${timeOf(lk, m)}</span>`
+        : `<span class="num"><span class="res-${r}">${r}</span> ${mine ?? "–"}–${theirs ?? "–"}</span>`;
+    }
+    return `<div class="trow"><span class="meta">${fmtDate(m.date)}</span><span class="ellip">${what}</span>${result}</div>`;
+  }).join("");
+  return pageHead(`${isMine(lk, team) ? chalk + " " : ""}${esc(team)}`,
+      `${esc(lg.name)} · ${recordOf(lk, team)}${recordUnit(lk) ? " " + recordUnit(lk) : ""} · ${ordinal(s.rank)} of ${s.of}`,
+      `<a class="btn" href="#/standings/${lk}">${lg.night} standings</a>`) +
+    `<div class="cols">${rosterHtml}<section class="card"><h2>Matches</h2>${matches}</section></div>`;
+}
+
+/* ---------- Router ---------- */
+function route(){
+  const [page = "", a, b] = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
+  if(LKEYS.includes(a)) night = a;
+  const html =
+    page === "standings" ? pageStandings(night) :
+    page === "schedule"  ? pageSchedule(night) :
+    page === "leaders"   ? pageLeaders(night) :
+    page === "team" && L[a] ? pageTeam(a, b) :
+    pageHome();
+  renderShell(page, a, b);
+  const main = $("#main");
+  main.innerHTML = html + `<footer class="foot">Prototype redesign using the league site's Fall 2026 data, read Nov 29. <a href="../">See the first version</a></footer>`;
+  main.querySelector("[data-jump]")?.addEventListener("click", e => {
+    e.preventDefault();
+    $("#next-week").scrollIntoView({behavior: reduceMotion.matches ? "auto" : "smooth", block: "start"});
+  });
+  main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter");
+  scrollTo(0, 0);
+  const h1 = main.querySelector("h1");
+  document.title = (page ? h1.textContent.trim() + " · " : "") + "Society Billiards Leagues";
+}
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
